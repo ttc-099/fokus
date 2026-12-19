@@ -9,7 +9,7 @@ const fs = require("fs");
 
 const LIVE = "http://127.0.0.1:8799/fokus/";
 const LOCAL = "http://127.0.0.1:8799/fokus/";
-const OUT = "/opt/data/cache/scratch/fokus-m3";
+const OUT = process.cwd() + "/e2e/shots";
 
 async function audit(page, label) {
   return page.evaluate((label) => {

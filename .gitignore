@@ -33,3 +33,6 @@ landing/
 e2e/.instance/
 test-results/
 playwright-report/
+
+# screenshots from the audit script
+e2e/shots/
