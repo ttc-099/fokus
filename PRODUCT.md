@@ -26,8 +26,9 @@ Web app used in a browser, often during study time (daylight, desk). Demo hosted
 
 ## Brand Commitments
 - Name: FOKUS (session-confirmed logo text)
-- Visual direction pinned by the owner: **white and blue**, standard edtech app UI with a user-side column (sidebar) of sections, like Coursera/Khan/Udemy (session-confirmed). Canon commitment.
-- The colorful cell track is the product's recognizable trait and stays as the one signature move (assistant decision, owner may veto).
+- Visual direction pinned by the owner on 2026-12-19: **look like a Google app, specifically Google Classroom** (Material 3, friendly colorful cards, easy to read). This replaces the earlier white-and-blue Coursera-like edtech shell, which the owner called boring. Standing commitment. Mobbin was named as the reference library but is not reachable from the build machine without an account, so Material 3 and Google Classroom itself are the bar.
+- The colorful cell track is the product's recognizable trait and stays as the one signature move, now as Material chips and nodes (owner-confirmed 2026-12-19).
+- Light theme only (owner-confirmed 2026-12-19).
 
 ## Evidence on Hand
 README + pitch deck link in repo. Live demo with real AI generation, real accounts, real roadmaps. No testimonials or metrics exist; must not be fabricated.
