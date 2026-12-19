@@ -36,6 +36,8 @@ On the engineering side, the authentication follows the OWASP session management
 The browser runs a React 19 single page application built with Vite. It talks to one Python process over a small JSON API. That process owns a SQLite database and makes three kinds of outbound requests, to the Groq inference API, to the Wikipedia API and to YouTube. There is no other service, queue or cache.
 
 :::wide
+![The browser talks to one Python process over a JSON API. The process owns SQLite and makes three kinds of outbound request.](figures/fokus-architecture.png){w=170}
+
 | Component | Technology | Responsibility |
 |---|---|---|
 | Frontend | React 19, React Router 7, TypeScript, Vite | Seven pages, one shared stylesheet set, offline copies in localStorage |
@@ -87,6 +89,10 @@ The third check is a small model call that decides whether a real word is a lear
 ## The generation pipeline
 
 A roadmap is produced by three named stages that run in sequence inside one request. Each stage is timed and every model call it makes is recorded against it, so the stored trace is a list of stages that each own their calls.
+
+:::wide
+![A roadmap moves from the topic gate through the researcher, the builder and the validator into a stored roadmap. HTTP errors on the builder call retry with a growing sleep.](figures/fokus-pipeline.png){w=170}
+:::
 
 The researcher calls Wikipedia twice. The first request searches the topic and returns up to three titles, the second fetches the plain text intro of those titles in one request, and each extract is cut at 600 characters. This stage makes no model call and is the cheapest part of the pipeline.
 
