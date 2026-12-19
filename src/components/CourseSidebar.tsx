@@ -43,78 +43,80 @@ const CourseSidebar = ({ roadmapId, activeIndex }: { roadmapId: number; activeIn
 
   return (
     <aside className="sidebar course-side">
-      <div className="course-head">
-        <Link to="/" className="side-link"><IconMap size={17} /><span>My roadmaps</span></Link>
-      </div>
-
-      {/* phones only: one bar that opens the outline */}
-      <button type="button" className="course-toggle" aria-expanded={open} aria-controls="course-modules"
-              aria-label={`${roadmap?.topic ?? "Course"} contents`}
-              onClick={() => setOpen(!open)}>
-        <span className="course-toggle-topic">{roadmap?.topic ?? (state === "missing" ? "Course unavailable" : "Course")}</span>
-        <span className="course-toggle-count">{state === "ready" ? `${done}/${total} Contents` : ""}</span>
-      </button>
-
-      {state === "missing" ? (
-        <p className="side-empty course-missing">This roadmap is not on this device. Reconnect to open it.</p>
-      ) : (
-      <div className="course-tree">
-        {/* the outline head: the topic, then how many of its modules are done */}
-        <div className="course-outline">
-          <p className="course-outline-title">{roadmap?.topic ?? "Loading..."}</p>
-          <span className="small course-outline-meta">{done}/{total} modules</span>
+      <div className="sidebar-inner">
+        <div className="course-head">
+          <Link to="/" className="side-link"><span className="side-ico"><IconMap size={20} /></span><span>My roadmaps</span></Link>
         </div>
 
-        <nav className={`course-modules ${open ? "open" : ""}`} id="course-modules" aria-label="Course contents">
-          {roadmap?.modules.map((m, i) => (
-            <Fragment key={i}>
-              <Link
-                to={`/roadmap/${roadmapId}/m/${i}`}
-                aria-current={i === activeIndex ? "page" : undefined}
-                className={`course-sub ${m.done ? "done" : ""} ${i === activeIndex ? "current" : ""}`}
-                onClick={() => setOpen(false)}
-              >
-                <span className={`course-dot cell-${(i % 8) + 1}`} aria-hidden="true" />
-                <span className="course-sub-title">{m.title}</span>
-                {m.done ? <span className="course-sub-check"><IconCheck size={14} /></span> : null}
-              </Link>
+        {/* phones only: one bar that opens the outline */}
+        <button type="button" className="course-toggle" aria-expanded={open} aria-controls="course-modules"
+                aria-label={`${roadmap?.topic ?? "Course"} contents`}
+                onClick={() => setOpen(!open)}>
+          <span className="course-toggle-topic">{roadmap?.topic ?? (state === "missing" ? "Course unavailable" : "Course")}</span>
+          <span className="course-toggle-count">{state === "ready" ? `${done}/${total} Contents` : ""}</span>
+        </button>
 
-              {/* videos and the check of the module you are in */}
-              {i === activeIndex && (
-                <>
-                  {(m.resources?.videos ?? []).slice(0, 2).map((v) => (
-                    <a
-                      key={v.id}
-                      className="course-item"
-                      href={`https://www.youtube.com/watch?v=${v.id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={`${v.title} by ${v.channel}`}
-                    >
-                      <span className="course-ico video"><IconPlay size={9} /></span>
-                      <span className="course-item-title">{v.title}</span>
-                    </a>
-                  ))}
-                  {m.quiz && (
-                    <Link
-                      className="course-item"
-                      to={`/roadmap/${roadmapId}/m/${i}#check`}
-                      onClick={() => setOpen(false)}
-                    >
-                      <span className="course-ico quiz"><IconQuiz size={10} /></span>
-                      <span className="course-item-title">Check</span>
-                    </Link>
-                  )}
-                </>
-              )}
-            </Fragment>
-          ))}
-        </nav>
-      </div>
-      )}
+        {state === "missing" ? (
+          <p className="side-empty course-missing">This roadmap is not on this device. Reconnect to open it.</p>
+        ) : (
+        <div className="course-tree">
+          {/* the outline head: the topic, then how many of its modules are done */}
+          <div className="course-outline">
+            <p className="course-outline-title">{roadmap?.topic ?? "Loading..."}</p>
+            <span className="small course-outline-meta">{done}/{total} modules</span>
+          </div>
 
-      <div className="course-footer">
-        <Link to="/settings" className="side-link"><IconSettings size={16} /><span>Settings</span></Link>
+          <nav className={`course-modules ${open ? "open" : ""}`} id="course-modules" aria-label="Course contents">
+            {roadmap?.modules.map((m, i) => (
+              <Fragment key={i}>
+                <Link
+                  to={`/roadmap/${roadmapId}/m/${i}`}
+                  aria-current={i === activeIndex ? "page" : undefined}
+                  className={`course-sub ${m.done ? "done" : ""} ${i === activeIndex ? "current" : ""}`}
+                  onClick={() => setOpen(false)}
+                >
+                  <span className={`course-dot cell-${(i % 8) + 1}`} aria-hidden="true" />
+                  <span className="course-sub-title">{m.title}</span>
+                  {m.done ? <span className="course-sub-check"><IconCheck size={14} /></span> : null}
+                </Link>
+
+                {/* videos and the check of the module you are in */}
+                {i === activeIndex && (
+                  <>
+                    {(m.resources?.videos ?? []).slice(0, 2).map((v) => (
+                      <a
+                        key={v.id}
+                        className="course-item"
+                        href={`https://www.youtube.com/watch?v=${v.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`${v.title} by ${v.channel}`}
+                      >
+                        <span className="course-ico video"><IconPlay size={9} /></span>
+                        <span className="course-item-title">{v.title}</span>
+                      </a>
+                    ))}
+                    {m.quiz && (
+                      <Link
+                        className="course-item"
+                        to={`/roadmap/${roadmapId}/m/${i}#check`}
+                        onClick={() => setOpen(false)}
+                      >
+                        <span className="course-ico quiz"><IconQuiz size={10} /></span>
+                        <span className="course-item-title">Check</span>
+                      </Link>
+                    )}
+                  </>
+                )}
+              </Fragment>
+            ))}
+          </nav>
+        </div>
+        )}
+
+        <div className="course-footer">
+          <Link to="/settings" className="side-link"><span className="side-ico"><IconSettings size={20} /></span><span>Settings</span></Link>
+        </div>
       </div>
     </aside>
   );
