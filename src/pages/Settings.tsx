@@ -83,29 +83,33 @@ const Settings = () => {
             </table>
           </div>
         )}
-        <div className="setting-card">
-          <h3>Account</h3>
-          <p>
-            Signed in as <strong>{user?.username}</strong>
-            {user && <> since {dayFirst(user.createdAt)}</>}.
-          </p>
+        <div className="setting-card setting-row">
+          <div className="setting-text">
+            <h3>Account</h3>
+            <p>
+              Signed in as <strong>{user?.username}</strong>
+              {user && <> since {dayFirst(user.createdAt)}</>}.
+            </p>
+          </div>
           <div className="card-actions">
-            <button type="button" className="btn-secondary" onClick={doSignOut}>Sign out</button>
+            <button type="button" className="btn-outlined" onClick={doSignOut}>Sign out</button>
           </div>
         </div>
 
         {!isAdmin && (
-        <div className="setting-card">
-          <h3>Data</h3>
-          <p>
-            {roadmaps === null
-              ? "Loading..."
-              : `${roadmaps.length} roadmap${roadmaps.length === 1 ? "" : "s"} saved on the server. They survive refreshes and sign outs.`}
-            {cleared && " All cleared."}
-          </p>
-          {dataError && <p className="error-text" role="alert">{dataError}</p>}
+        <div className="setting-card setting-row">
+          <div className="setting-text">
+            <h3>Data</h3>
+            <p>
+              {roadmaps === null
+                ? "Loading..."
+                : `${roadmaps.length} roadmap${roadmaps.length === 1 ? "" : "s"} saved on the server. They survive refreshes and sign outs.`}
+              {cleared && " All cleared."}
+            </p>
+            {dataError && <p className="error-text" role="alert">{dataError}</p>}
+          </div>
           <div className="card-actions">
-            <button type="button" className="btn-danger" onClick={clearAll}
+            <button type="button" className="btn-danger-ghost btn-danger-outlined" onClick={clearAll}
                     disabled={clearing || !roadmaps || roadmaps.length === 0}>
               {clearing ? "Deleting..." : "Delete all roadmaps"}
             </button>
@@ -114,12 +118,14 @@ const Settings = () => {
 
         )}
         <div className="setting-card">
-          <h3>About this demo</h3>
-          <p>
-            Roadmaps come from a model on Groq's free tier with Wikipedia research. Videos are real YouTube results
-            checked per module, and course links open live searches on Coursera, Udemy, Khan Academy and freeCodeCamp.
-            Accounts, sessions and roadmaps live in SQLite on the gateway.
-          </p>
+          <div className="setting-text">
+            <h3>About this demo</h3>
+            <p>
+              Roadmaps come from a model on Groq's free tier with Wikipedia research. Videos are real YouTube results
+              checked per module, and course links open live searches on Coursera, Udemy, Khan Academy and freeCodeCamp.
+              Accounts, sessions and roadmaps live in SQLite on the gateway.
+            </p>
+          </div>
         </div>
       </div>
     </div>
