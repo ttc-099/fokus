@@ -1,47 +1,53 @@
-# FOKUS: AI learning roadmaps that hold you to the plan
+# FOKUS
 
-FOKUS turns any topic into an 8-module learning roadmap in one click, then keeps you moving through it: tutor-style study guides, real videos and courses for every module, progress tracking, and an activity streak that shows how consistently you're learning.
+FOKUS turns any topic into a learning roadmap of 5 to 12 modules and takes you through it one module at a time. Each module has a short study guide grounded in Wikipedia research, verified YouTube videos and course links, a worked example and a quiz. You mark modules done as you go, and the dashboard keeps your place.
 
 ## Start here
 
 | | |
 |---|---|
-| **Live app** | [gateway-hermes.tail62f36e.ts.net/fokus](https://gateway-hermes.tail62f36e.ts.net/fokus) — demo account `demoiro` / `fokus123` (try "machine learning", "python", or anything you want to learn) |
-| **One-line pitch** | type a topic → get a structured 8-module path with guides and vetted resources → tick modules off |
-| **Original pitch deck** | [View on Canva](https://www.canva.com/design/DAGvq1zD1Iw/HU_JbNEXYYWzOLt2WvFHTg/edit?utm_content=DAGvq1zD1Iw&utm_campaign=designshare&utm_medium=link2&utm_source=sharebutton) — the pitching-competition concept this grew from |
-| **Built with** | React + TypeScript (Vite), Python stdlib backend, SQLite, Groq + Wikipedia |
+| Live app | [gateway-hermes.tail62f36e.ts.net/fokus](https://gateway-hermes.tail62f36e.ts.net/fokus), sign in with the demo learner `learner1` / `fokus123` or create your own account |
+| Android app | [Download the APK](https://github.com/ttc-099/fokus/releases/latest/download/fokus.apk), a Capacitor shell around the live web app, built by GitHub Actions on every app change |
+| Pitch deck | [fokus-pitch-deck.pdf](docs/pitch/fokus-pitch-deck.pdf) in this repo, or the [original Canva deck](https://www.canva.com/design/DAGvq1zD1Iw/HU_JbNEXYYWzOLt2WvFHTg/edit?utm_content=DAGvq1zD1Iw&utm_campaign=designshare&utm_medium=link2&utm_source=sharebutton) |
+| Built with | React 19, TypeScript, Vite 7, a Python standard-library backend, SQLite, the Groq API (gpt-oss-20b), Wikipedia and YouTube |
 
 ![Dashboard](docs/screenshots/1-dashboard.png)
 
-## What FOKUS does
+## What it does
 
-1. **Generate.** Type any learnable topic; the engine (Groq + Wikipedia) plans an 8-module roadmap — ordered, described, and scoped from foundational to advanced.
-2. **Gate nonsense.** A two-layer check rejects gibberish and non-subjects before any generation runs: an algorithmic nonsense scorer, then a tiny LLM judge that asks "is this actually a learnable skill, craft, or field?" — with did-you-mean suggestions when it says no.
-3. **Guide.** Each module has a free-form, tutor-style study guide — flowing prose that weaves the concepts, a hands-on exercise, and one common mistake into the reading, with sources linked.
-4. **Recommend for real.** Videos are scraped from live YouTube search and oEmbed-verified; course links are deterministic platform deep-links. Nothing is LLM-fabricated — if it's on the page, it exists.
-5. **Track.** Mark modules done, watch the progress bar fill, and keep the activity streak alive. Roadmaps, guides, and resources are generated once and stored in SQLite, so nothing regenerates or drifts.
+1. Type a topic and press **New roadmap**. The model researches the topic on Wikipedia and writes a roadmap whose length follows the topic's real scope, so a narrow skill gets 5 modules and a broad field gets 12. The **Try** chips fill the box with example topics.
+2. Reject topics that cannot be taught. A nonsense scorer and a Wikipedia check stop keyboard mash, and a small model judge stops real words that are not subjects, such as banana. Both refusals come back with did-you-mean suggestions.
+3. Open a module and get a guide. The guide is 150 to 220 words of tutor-style prose plus a worked example with numbered steps, written from two Wikipedia extracts on the module's title. The sources are listed under the guide.
+4. Watch and read further. Each module carries three YouTube videos found by search, ranked by title overlap with the module and checked for existence through oEmbed, plus five course search links to Coursera, Udemy, Khan Academy, freeCodeCamp and YouTube. No title is invented by the model.
+5. Take the check. **Start the check** writes three to five questions from the saved guide and the video titles, with recall, apply and trap questions. A score of two thirds unlocks **Complete and continue**.
+6. Track progress. The roadmap shows a segment bar with one segment per module, Done and Up next chips, and a Continue with module N line. The sidebar has a 35-day activity calendar and a count of modules done this week.
+7. Keep a copy on the phone. **Save offline** stores a roadmap in the browser, a service worker precaches the app shell, and the APK wraps the same pages for Android.
+8. Run an instance. Admin accounts get a read-only console with users, roadmaps, tokens used, estimated spend and gate rejections. Admins never see the learner pages, and the backend refuses roadmap creation for them.
 
 ## The screens
 
 | | |
 |---|---|
-| ![Roadmap](docs/screenshots/2-roadmap.png) **The roadmap.** Your 8 modules as a vertical timeline with a progress rail. Click any module card to open it — colors mark each stage of the path. | ![Module](docs/screenshots/3-module.png) **A module.** The study guide in tutor prose, its sources, real video picks you can play or open, and course links by platform. **✓ Mark as done** fills the progress bar; **NEXT** advances the timeline. |
-| ![Dashboard](docs/screenshots/1-dashboard.png) **Home.** All your roadmaps with progress, due dates, and each one's next module — one click back into the flow. Type a topic in the box to spin up a new roadmap. | |
+| ![Dashboard](docs/screenshots/1-dashboard.png) **Dashboard.** The continue-learning card picks the started roadmap and its next module, **Resume** opens it, the create box turns a topic into a roadmap with **New roadmap**, and the cards below show each roadmap's segment bar and next module. | ![Roadmap](docs/screenshots/2-roadmap.png) **Roadmap.** One row per module on a progress rail. **Done** and **Up next** chips sit in the header, the open module lists its videos and its check, and **Continue with module N** jumps to the next one. |
+| ![Module](docs/screenshots/3-module.png) **Module.** A three-step page. **Watch** embeds the verified videos, **Read** shows the guide and its worked example, and **Check** runs the quiz before **Complete and continue** marks the module done. | |
 
 ## How it works
 
-`src/` is the React + TypeScript frontend (Vite). The backend is a dependency-free Python `server.py`: scrypt-hashed accounts with HttpOnly sessions, per-roadmap rows in SQLite (modules stored as JSON, generated once and served from the store), Groq + Wikipedia for generation, and tiered rate limits across AI and auth endpoints so the free-tier API keys stay safe. The topic gate closes the loop between "any topic you type" and "a roadmap worth following".
+The backend is one Python file with no framework. It stores users, sessions and roadmaps in SQLite, and each roadmap row holds its modules as JSON with the generated guide, videos and quiz, so every model call happens once and is served from the database afterwards.
+
+A roadmap is one model call with Wikipedia research on the topic. A guide is one call with Wikipedia research on the topic and the module title, a video list is scraped from YouTube search and verified, and a quiz is one call from the saved guide and the video titles. Nothing reads inside a video, so the grounding is by title, not by transcript.
+
+Accounts use scrypt password hashes and HttpOnly session cookies. The AI endpoints are rate limited per IP, and the topic gate counts every rejection for the admin console.
 
 ## Repository layout
 
-- `src/` — React + TypeScript app (views, roadmap timeline, module pages)
-- `server.py` — the backend (deployed instance alongside `fokus.db`)
-- `docs/screenshots/` — the images on this page
+- `src/` is the React app, with the dashboard, roadmap, module, settings and admin pages under `src/pages/` and the API client in `src/services/api.ts`.
+- `server.py` at the root is the deployed backend, and `ARCHITECTURE.md` and `PRODUCT.md` describe the pipeline and the product decisions.
+- `docs/pitch/` holds the rebuilt pitch deck with its slides and the script that renders them, and `docs/screenshots/` holds the images on this page.
+- `.github/workflows/android.yml` builds the APK and attaches it to the rolling `android-latest` release.
 
-## Status and honest limits
+## Honest limits
 
-A working, deployed app in active personal use. Generated content quality depends on Groq's model; the resource picker only surfaces what YouTube search and the major course platforms expose. This project is part of my ongoing learning in TypeScript and full-stack development — some starter scaffolding was AI-assisted, but the design, feature decisions, and implementations are my own.
+The live URL is a personal Tailscale funnel on a home gateway, so it can be slow or briefly down, and it is not a public-beta host. The free model tier caps generation at 20 AI calls per 10 minutes per address and 300 per day for the whole instance, so a busy testing session will hit a wait. Roadmaps are private to their owner, there is no sharing, and the activity calendar only started recording when the feature shipped.
 
-## Contact
-
-📧 sherianne.sactt@gmail.com
+Questions or feedback, write to sherianne.sactt@gmail.com.
