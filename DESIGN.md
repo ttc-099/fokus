@@ -1,67 +1,45 @@
-# DESIGN.md — FOKUS
+# DESIGN.md for FOKUS
 
-Written from the built system after the white/blue redesign (2026-10-29).
+A Google app for studying. The look is Material 3 in the Google theme, as in Google Classroom and Keep, with one expressive job given to colour. Each module takes a hue that follows it from the roadmap into the module page and the quiz.
 
 ## World
 
-Edtech-standard app shell, owner-pinned: white ground, blue accent, left sidebar with sections.
-The colorful module cell track is the single signature move; every other control is the
-category standard executed cleanly. Light theme is fixed (study-time scene, desk, daylight).
+- Reference points. Google Classroom for the course cards and the drawer navigation, Google Keep for the search bar and the tonal cards, Material 3 for every control and for the state layers.
+- Light theme is fixed. There are no dark tokens and no colour scheme switch, study time is daylight.
+- One accent and eight module hues. The accent is Google blue and does navigation, primary actions and links. The hues paint only the roadmap banners, the chips and the track nodes, so colour always means a module.
+- Surfaces are flat. Cards sit on a pale canvas with a hairline border and no shadow until they lift.
 
 ## Tokens
 
-- `--blue: #2563eb` primary; `--blue-dark: #1d4ed8` hover/active; `--blue-soft: #eff6ff` tint fills;
-  `--blue-border: #bfdbfe`
-- `--ink: #0f172a` headings/body; `--ink-2: #475569` secondary; `--ink-3: #64748b` tertiary
-- `--canvas: #f5f8fc` page ground; `--card: #ffffff` surfaces; `--line: #e2e8f0` hairlines
-- `--danger: #dc2626`, `--danger-soft: #fef2f2` destructive; `--ok: #16a34a` done-state only
-- Shadows always offset + blur: `--shadow`, `--shadow-lg`; radius `12px` cards, `9px` controls,
-  `999px` pills
-- Type: system-ui stack (deliberate; workhorse UI face for an Operate surface). Page title
-  1.9rem/800, card title 1.08rem/700, body 0.93rem, meta 0.84rem. Lowercase product voice
-  for nav/labels/actions ("my roadmaps", "sign out", "mark as done").
+All tokens are CSS custom properties at the top of `src/index.css`, named after the Material 3 roles.
+
+- Colour. `--primary` #0b57d0 with its container pair, `--secondary-container` #c2e7ff, `--tertiary-container` for the offline banner, `--error`, `--success` and their containers, `--surface` #ffffff, `--surface-low` #f8fafd as the canvas, `--surface-high`, `--surface-variant` for tonal rows, `--on-surface` #1f1f1f, `--on-surface-variant` #444746, `--outline` #747775 and `--outline-variant` #c4c7c5, `--state-hover` and `--state-press` as the state layers, `--scrim` for the phone sheet.
+- Type. Figtree for titles (`--font-title`) as the closest open face to Google Sans, Roboto for body and controls (`--font-body`). Both are bundled as woff2 in `src/assets/fonts` so the app works offline and loads no font from a third party. The scale is display 36, headline 24, title 20, title-small 16, body 14, label 12 with the Material line heights.
+- Shape. `--r-xs` 4, `--r-sm` 8, `--r-md` 12 for cards and dialogs, `--r-lg` 16 for sheets and the FAB, `--r-full` for chips and the search bar.
+- Elevation. `--e1`, `--e2` and `--e3` are the three Google shadow levels, used by the top bar, the lifted card and the phone sheet. `--ease` is the Material emphasized decelerate curve, cubic bezier 0.2, 0, 0, 1, and every transition uses it for 120 to 400 ms.
+- Layout. `--bar-h` 64 is the top bar, `--drawer-w` 256 is the navigation drawer, 860 px is the one breakpoint where the drawer becomes a bottom sheet.
 
 ## Shell
 
-Fixed 240px white sidebar (brand mark: 34px blue rounded square "F" + FOKUS wordmark;
-nav links with 19px stroke icons, active = blue-soft fill + blue-dark text; footer: avatar
-chip with 2-letter initials, sign out). Canvas `--canvas`, main content max 1080px.
-At <=860px the sidebar hides and a sticky white mobile topbar (blur, hairline border) leads.
+A 64 px top bar carries the brand, the roadmap search and the account menu. Below it a 256 px navigation drawer lists Home, the roadmaps with their hue dots, Settings and the admin console, with a pill indicator on the active row. Under 860 px the drawer hides behind the menu button and opens as a modal bottom sheet that traps focus and closes on Escape or on the scrim. One offline banner sits under the top bar and is the only offline notice in the app.
 
-## Signature: the vertical module timeline
+## Surfaces
 
-Left rail with circular nodes (46px, one gradient hue per module index, `cell-1..8`,
-dark stops ≥5:1 with white text) and lesson cards to the right (680px column): bold white
-title + 2-line clamped description on the matching gradient. The rail is drawn segment by
-segment — blue behind finished modules, pale gray ahead. Done = white disc, green check,
-green ring; up next = soft blue ring on the node; open module = white+blue double ring on
-card and node. Cards are buttons; hover nudges right. Page scrolls naturally; no horizontal
-overflow.
+- Landing. A Google style hero with the brand, one sentence of what the app does, two buttons, and a live path demo drawn as tonal rows. No marketing sections below the fold.
+- Sign in. A centred card with segmented Sign in and Create buttons, outlined fields with floating labels, and an inline error under the form.
+- Dashboard. A tonal continue card leads. Roadmap cards carry the module hue as a banner with the title, a progress chip and the next module. The create card sits beside the grid with assist chips for a faster start. Phones get a FAB for new roadmaps.
+- Roadmap. A Material head with the title, the progress ring and the meta, then the module track. Each node is a pill in the module hue and the current module has a tonal ring. The course outline below is a navigation list with a two line description and a clamp.
+- Module. A hero in the module hue with the title and the count, the Watch, Read and Check steps as segmented chips, and the content in section cards. The quiz options are real radio inputs inside a fieldset with a legend.
+- Settings and admin. Key and value tables, Google style data tables with hairline rows, segmented buttons for the windows, a tonal bar chart for usage, and chips for new, active and quiet users.
 
 ## Components
 
-- Module page (`/roadmap/:id/m/:index`): full page per module (replaces the old drawer).
-  Gradient hero card (step chip, title, summary), then white section cards — study guide
-  (concepts list, blue "practice this" callout, amber "common mistake" callout, source links),
-  videos (16:9 embed + rows), courses (platform pill rows) — a full-width mark-done button,
-  and prev/next cards with two-line labels. Legacy flat-text guides are formatted into
-  paragraphs and lists client-side.
-- Cards (dashboard): white, hairline border, offset+blur shadow, hover lift 2px + blue border;
-  content-led (topic title, progress bar, meta line) — never icon+heading+text tiles.
-- Progress bars: 7px, `#e6edf6` track, blue fill.
-- Auth: centered card on radial blue-tinted canvas, brand row, segmented sign-in/register tabs.
-- Buttons: primary blue fill white text; secondary white hairline; danger red text on
-  `--danger-soft`; ghost gray. Icons inline SVG, stroke 2, lucide grammar, 15-20px.
-- Browser surfaces themed: selection `#dbeafe/#1e3a8a`, focus ring 3px `--blue-border`,
-  thin scrollbars `#c3cedd`.
+Buttons come in filled, tonal and outlined at 40 px with a 56 px FAB. Chips are assist and filter chips at 32 px on desktop and 40 px on phones. Cards are 12 px radius with a hairline border and a state layer on hover. Fields are outlined with a floating label and a 44 px height on phones. Dialogs are 12 px radius with a scrim. Every control shows a 2 px focus ring in `--primary`.
 
 ## Motion
 
-One authored moment: the module drawer's cubic-bezier slide-in. Cell hovers lift 3px.
-Tab/segment transitions 0.15s. Nothing else moves.
+Cards lift with the state layer, the drawer slides with `--e2`, the phone sheet with `--e3`. Nothing animates for decoration. Reduced motion removes every transition.
 
 ## States
 
-Hover/disabled/loading/error/empty everywhere: generating hints, `loading` pulse for
-fetches, dashed-border empty state, rate-limit error copy names the wait, 404 page for
-missing roadmaps.
+Empty states say what to do next in one sentence and offer the button. Load failures show an error and a Retry button instead of a spinner. Unknown routes show a Not found page with a link back. The activity grid and the progress ring are the only places that show counts, and both read their numbers from the server.
