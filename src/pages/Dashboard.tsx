@@ -2,7 +2,7 @@
 // home: the greeting, the roadmap to continue, the class-style cards for the
 // rest, the topic box and the activity grid
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { roadmapsChanged } from "../services/events";
 import { api, useAuth, type Activity, type RoadmapSummary } from "../services/api";
@@ -50,8 +50,6 @@ const Dashboard = () => {
   const [genStep, setGenStep] = useState(0);
   // set when the topic gate rejects the input
   const [gate, setGate] = useState<{ message: string; suggestions: string[] } | null>(null);
-  // the phone fab brings the topic box into view and focuses it
-  const topicRef = useRef<HTMLInputElement>(null);
 
   // load the saved list and the activity once on mount; fall back to offline copies
   const [offlineOnly, setOfflineOnly] = useState(false);
@@ -140,13 +138,6 @@ const Dashboard = () => {
     }
   };
 
-  // the phone fab scrolls to the topic box and puts the caret in it
-  const jumpToCreate = () => {
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    topicRef.current?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
-    topicRef.current?.focus({ preventScroll: true });
-  };
-
   // the roadmap to resume: one that's started but unfinished beats one never opened
   const resume = roadmaps?.find((r) => r.done > 0 && r.done < r.total)
     ?? roadmaps?.find((r) => r.done < r.total) ?? null;
@@ -161,34 +152,35 @@ const Dashboard = () => {
     <div className="page dash">
       <h1 className="headline-small">Hello{user ? `, ${user.username}` : ""}</h1>
 
-      {resume && (
-        <section className="continue-card" aria-label="Continue learning">
-          <div className="continue-info">
-            <p className="continue-label">Continue learning</p>
-            <h2 className="continue-topic">{resume.topic}</h2>
-            <p className="continue-next"><span className="continue-next-label">Up next</span>{resume.next}</p>
-          </div>
-          <div className="continue-side">
-            <Link to={resumeTarget} className="btn-primary">Resume</Link>
-          </div>
-          <div className="continue-bar">
-            <div className="progress-bar" role="progressbar" aria-label={`${resume.done} of ${resume.total} modules done`}
-                 aria-valuemin={0} aria-valuemax={resume.total} aria-valuenow={resume.done}>
-              <div className="progress-fill" style={{ width: `${resumePct}%` }} />
-            </div>
-            <span className="continue-progress num">{resume.done}/{resume.total} done</span>
-          </div>
-        </section>
-      )}
-
       {offlineOnly && (
         <p className="offline-banner" role="status">
           You are offline, showing the roadmaps saved on this device. Creating new ones needs a connection.
         </p>
       )}
 
-      <div className="dash-columns">
-        <div className="dash-main">
+      <div className="dash-grid">
+        {resume && (
+          <section className="continue-card" aria-label="Continue learning">
+            <div className="continue-info">
+              <p className="continue-label">Continue learning</p>
+              <h2 className="continue-topic">{resume.topic}</h2>
+              <p className="continue-next"><span className="continue-next-label">Up next</span>{resume.next}</p>
+            </div>
+            <div className="continue-side">
+              <Link to={resumeTarget} className="btn-primary">Resume</Link>
+            </div>
+            <div className="continue-bar">
+              <div className="progress-bar" role="progressbar" aria-label={`${resume.done} of ${resume.total} modules done`}
+                   aria-valuemin={0} aria-valuemax={resume.total} aria-valuenow={resume.done}>
+                <div className="progress-fill" style={{ width: `${resumePct}%` }} />
+              </div>
+              <span className="continue-progress num">{resume.done}/{resume.total} done</span>
+            </div>
+          </section>
+        )}
+
+        <section className="dash-main" aria-labelledby="dash-roadmaps-title">
+          <h2 className="dash-section-title" id="dash-roadmaps-title">Your roadmaps</h2>
           {roadmaps === null ? (
             <p className="hint loading">Loading...</p>
           ) : roadmaps.length === 0 && !busy ? (
@@ -230,126 +222,119 @@ const Dashboard = () => {
               })}
             </div>
           )}
-        </div>
+        </section>
 
-        <aside className="dash-side">
-          <section className="create-card">
-            <h2 className="create-title title-medium">New roadmap</h2>
-            <form className="new-roadmap-form" onSubmit={create}>
-              <input
-                ref={topicRef}
-                className="text-field"
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                placeholder="What do you want to learn?"
-                disabled={busy}
-                aria-label="Topic to learn"
-              />
-              <button type="submit" className="btn-primary" disabled={busy || topic.trim().length < 2}>
-                {busy ? <span className="spinner" aria-hidden="true" /> : <IconPlus size={17} />}
-                {phase === "checking" ? "Checking..." : phase === "creating" ? "Generating..." : "New roadmap"}
-              </button>
-            </form>
-            {!busy && (
-              <div className="try-row">
-                {SUGGESTIONS.map((s) => (
-                  <button key={s} type="button" className="assist-chip" onClick={() => setTopic(s)}>
-                    {s}
-                  </button>
-                ))}
-              </div>
-            )}
-            {phase === "creating" && (
-              <div className="gen-wait" role="status" aria-live="polite">
-                <span className="spinner lg" aria-hidden="true" />
-                <span className="gen-wait-text">
-                  <span className="gen-wait-title">
-                    {["Researching your topic", "Writing the modules", "Checking the sequence"][genStep]}
-                  </span>
-                  <span className="gen-wait-sub">
-                    Building a path for "{topic.trim()}", this usually takes a few seconds.
-                  </span>
-                  <span className="gen-wait-step">
-                    {["Reading sources", "Ordering beginner to advanced", "Verifying the modules"][genStep]}, step {genStep + 1} of 3
-                  </span>
-                </span>
-              </div>
-            )}
-            {error && <p className="error-text" role="alert">{error}</p>}
-
-            {gate && (
-              <div className="gate-panel" role="alertdialog" aria-label="topic check">
-                <p className="gate-title">{gate.message}</p>
-                {gate.suggestions.length > 0 ? (
-                  <>
-                    <p className="gate-sub">Did you mean any of these?</p>
-                    <div className="gate-chips">
-                      {gate.suggestions.map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          className="gate-chip"
-                          disabled={busy}
-                          onClick={() => { setTopic(s); createWith(s); }}
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <p className="gate-sub">Try typing a real topic, like "python" or "cooking"</p>
-                )}
-                <button type="button" className="btn-ghost gate-cancel" onClick={() => setGate(null)}>
-                  Cancel
+        <section className="create-card">
+          <h2 className="create-title title-medium">New roadmap</h2>
+          <form className="new-roadmap-form" onSubmit={create}>
+            <input
+              className="text-field"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              placeholder="What do you want to learn?"
+              disabled={busy}
+              aria-label="Topic to learn"
+            />
+            <button type="submit" className="btn-primary" disabled={busy || topic.trim().length < 2}>
+              {busy ? <span className="spinner" aria-hidden="true" /> : <IconPlus size={17} />}
+              {phase === "checking" ? "Checking..." : phase === "creating" ? "Generating..." : "New roadmap"}
+            </button>
+          </form>
+          {!busy && (
+            <div className="try-row">
+              {SUGGESTIONS.map((s) => (
+                <button key={s} type="button" className="assist-chip" onClick={() => setTopic(s)}>
+                  {s}
                 </button>
-              </div>
-            )}
-          </section>
+              ))}
+            </div>
+          )}
+          {phase === "creating" && (
+            <div className="gen-wait" role="status" aria-live="polite">
+              <span className="spinner lg" aria-hidden="true" />
+              <span className="gen-wait-text">
+                <span className="gen-wait-title">
+                  {["Researching your topic", "Writing the modules", "Checking the sequence"][genStep]}
+                </span>
+                <span className="gen-wait-sub">
+                  Building a path for "{topic.trim()}", this usually takes a few seconds.
+                </span>
+                <span className="gen-wait-step">
+                  {["Reading sources", "Ordering beginner to advanced", "Verifying the modules"][genStep]}, step {genStep + 1} of 3
+                </span>
+              </span>
+            </div>
+          )}
+          {error && <p className="error-text" role="alert">{error}</p>}
 
-          <section className="activity-card" aria-label="Activity">
+          {gate && (
+            <div className="gate-panel" role="alertdialog" aria-label="topic check">
+              <p className="gate-title">{gate.message}</p>
+              {gate.suggestions.length > 0 ? (
+                <>
+                  <p className="gate-sub">Did you mean any of these?</p>
+                  <div className="gate-chips">
+                    {gate.suggestions.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        className="gate-chip"
+                        disabled={busy}
+                        onClick={() => { setTopic(s); createWith(s); }}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="gate-sub">Try typing a real topic, like "python" or "cooking"</p>
+              )}
+              <button type="button" className="btn-ghost gate-cancel" onClick={() => setGate(null)}>
+                Cancel
+              </button>
+            </div>
+          )}
+        </section>
+
+        <section className="activity-card" aria-label="Activity">
+          <div className="activity-head">
             <h2 className="title-medium">Activity</h2>
-            {activity === null ? (
-              <p className="small">Activity needs a connection.</p>
-            ) : activity ? (
-              <>
-                <div className="activity-grid" role="img" aria-label="Modules finished per day, last five weeks">
-                  <span className="activity-corner" />
-                  {weeks.map((w, i) => (
-                    <span key={i} className="activity-month" aria-hidden="true">
-                      {i === 0 || w.month !== weeks[i - 1].month ? w.month : ""}
-                    </span>
-                  ))}
-                  {WEEKDAYS.map((initial, d) => (
-                    <Fragment key={d}>
-                      <span className="activity-weekday" aria-hidden="true">{initial}</span>
-                      {weeks.map((w, wi) => {
-                        const day = w.days[d];
-                        const count = activity.days?.[day.key] ?? 0;
-                        return (
-                          <span key={wi}
-                                title={`${day.key}, ${count} module${count === 1 ? "" : "s"} done`}
-                                className={`activity-day lvl${Math.min(count, 3)} ${day.key === todayKey ? "today" : ""} ${day.future ? "future" : ""}`} />
-                        );
-                      })}
-                    </Fragment>
-                  ))}
-                </div>
-                <p className="activity-week">
-                  {activity.week > 0
-                    ? `${activity.week} module${activity.week === 1 ? "" : "s"} done this week`
-                    : "No completions this week yet"}
-                </p>
-              </>
-            ) : null}
-          </section>
-        </aside>
+            {activity && (
+              <p className="activity-week">
+                {activity.week > 0
+                  ? `${activity.week} module${activity.week === 1 ? "" : "s"} done this week`
+                  : "None done this week"}
+              </p>
+            )}
+          </div>
+          {activity === null ? (
+            <p className="small">Activity needs a connection.</p>
+          ) : activity ? (
+            <div className="activity-grid" role="img" aria-label="Modules finished per day, last five weeks">
+              <span className="activity-corner" />
+              {WEEKDAYS.map((initial, d) => (
+                <span key={d} className="activity-weekday" aria-hidden="true">{initial}</span>
+              ))}
+              {weeks.map((w, wi) => (
+                <Fragment key={wi}>
+                  <span className="activity-month" aria-hidden="true">
+                    {wi === 0 || w.month !== weeks[wi - 1].month ? w.month : ""}
+                  </span>
+                  {w.days.map((day) => {
+                    const count = activity.days?.[day.key] ?? 0;
+                    return (
+                      <span key={day.key}
+                            title={`${day.key}, ${count} module${count === 1 ? "" : "s"} done`}
+                            className={`activity-day lvl${Math.min(count, 3)} ${day.key === todayKey ? "today" : ""} ${day.future ? "future" : ""}`} />
+                    );
+                  })}
+                </Fragment>
+              ))}
+            </div>
+          ) : null}
+        </section>
       </div>
-
-      <button type="button" className="fab dash-fab" onClick={jumpToCreate}>
-        <IconPlus size={20} />
-        New roadmap
-      </button>
     </div>
   );
 };
