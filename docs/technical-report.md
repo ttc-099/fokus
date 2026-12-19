@@ -1,0 +1,128 @@
+# FOKUS technical report
+
+## Summary
+
+FOKUS is a web application that turns a topic into a learning roadmap with study guides, worked examples, videos and comprehension checks. A learner types a topic and the server checks that it is real. A small language model then writes between five and twelve modules grounded in Wikipedia research. Each module gets a guide, a worked example and a quiz the first time it is opened. The whole backend is the Python standard library and one SQLite file. The frontend is a React single page application that also installs as an Android app. The report describes the architecture, every engineering decision behind it, how the system was tested, and where it stops.
+
+## Problem and scope
+
+A student who wants to learn a new subject has to piece the path together from search results. FOKUS gives the path in one request and then fills each step with material sized to a single sitting. The product constraints shaped the engineering more than the features did. The server runs on a single small gateway machine with no package manager access, so the backend uses only the standard library. The model budget is the free tier of one hosted provider, so every call is counted, retried and traced. The app is used on a phone as often as on a laptop, so every surface has a phone layout and an installable build.
+
+## System architecture
+
+The browser runs a React 19 single page application built with Vite. It talks to one Python process over a small JSON API. That process owns a SQLite database and makes three kinds of outbound requests, to the Groq inference API, to the Wikipedia API and to YouTube. There is no other service, queue or cache.
+
+| Component | Technology | Responsibility |
+|---|---|---|
+| Frontend | React 19, React Router 7, TypeScript, Vite | Seven pages, one shared stylesheet set, offline copies in localStorage |
+| Backend | Python 3 standard library `http.server` | Accounts, rate limits, generation pipeline, static file serving with a single page fallback |
+| Database | SQLite through the `sqlite3` module | Users, sessions, roadmaps with module and trace JSON, counters |
+| Model | `openai/gpt-oss-20b` on Groq | Topic judgement, module writing, study guides, quizzes |
+| Research | Wikipedia `action=query` API | Search and intro extracts that ground every model call |
+| Video | YouTube results page scrape plus oEmbed verification | Three real videos per module with no API key |
+
+The server opens one SQLite connection per request. The standard library driver serialises writers at the file level, and the request rate is low enough that this is simpler and safer than a connection pool. The static file handler subclasses `SimpleHTTPRequestHandler` so that unknown paths without a file extension return `index.html`. That one rule lets deep links like `/fokus/roadmap/13/m/2` survive a refresh behind a subpath mount.
+
+## Accounts, sessions and limits
+
+Passwords are hashed with scrypt using a 16 byte random salt and the parameters n 16384, r 8, p 1, and the stored form is the salt and the digest joined by a dollar sign. Verification recomputes the digest and compares it with `hmac.compare_digest`. A session is an opaque token of 32 random bytes generated with `secrets.token_urlsafe`, stored in an HttpOnly cookie and in a `sessions` row that expires after 30 days. Every request looks the token up with a join to the user row, so a deleted user loses access at once.
+
+Three rate limits protect the free model budget and the sign in form. Each source address may start 20 generations in 10 minutes, the whole deployment may start 300 in a day, and each address may attempt 15 sign ins or registrations in an hour. The limits are sliding windows kept in memory as deques per key. The address comes from `X-Forwarded-For` because the funnel proxy terminates the connection. An in-memory window resets when the process restarts, which the tests work around by starting a fresh server.
+
+Two names listed in the `FOKUS_ADMIN` environment variable receive the admin flag at start up, and the schema migration that added the flag column still runs so older databases upgrade in place. Admins see an overview with the generation trace of every roadmap and account wide metrics. They cannot create roadmaps, because the admin page replaces the dashboard for them.
+
+## The topic gate
+
+Keyboard spam and single everyday objects should never reach the model. The gate runs three checks in order and fails open at each one. The first check scores each token of the topic against five patterns. A total under three passes and a total of two or more goes to the second check.
+
+| Pattern in a token | Points |
+|---|---|
+| A run of four characters along a keyboard row such as `asdf` | 3 |
+| The same character four times in a row | 2 |
+| A periodic repeat such as `abcabcabc` | 3 |
+| Shannon entropy under 2.3 bits over six or more letters | 2 |
+| Four or more letters with no vowel, unless the token is a known acronym such as `html` or `k8s` | 3 |
+
+The second check asks Wikipedia whether any returned title shares a word with the topic. Real words have articles and key spam does not. If Wikipedia is unreachable the check returns true, so a network fault never blocks a real learner. When the topic fails, the gate searches Wikipedia with the most real looking token, or with prefixes of a long token when the spam is glued onto a real word such as `pythonsdfg`, and returns up to three suggestions the learner can pick instead.
+
+The third check is a small model call that decides whether a real word is a learnable subject. Guitar passes and banana is refused with suggestions. This judge also fails open, and the whole gate answers in well under a second because the heuristic does most of the work.
+
+## The generation pipeline
+
+A roadmap is produced by three named stages that run in sequence inside one request. Each stage is timed and every model call it makes is recorded against it, so the stored trace is a list of stages that each own their calls.
+
+The researcher calls Wikipedia twice. The first request searches the topic and returns up to three titles, the second fetches the plain text intro of those titles in one request, and each extract is cut at 600 characters. This stage makes no model call and is the cheapest part of the pipeline.
+
+The builder sends one request to the model. The system instruction demands strict JSON. The user instruction asks for between five and twelve modules sized to the real scope of the topic, each with a title of at most six words and two sentences of content. The research extracts are inlined into the prompt as a grounding block. The request uses `max_tokens` 4000 and no `response_format`, because the provider's JSON mode rejects the reasoning output of this model family intermittently.
+
+The validator checks the module count. Between five and twelve passes through unchanged. Anything else appends a repair turn to the same conversation that states the count it produced and asks for the full roadmap again, and the model regenerates once. Titles are cut at 60 characters and content at 400 before storage.
+
+Parsing the model output is defensive by design. Markdown fences are stripped, then the parser takes the substring from the first opening brace to the last closing brace and decodes that. If no brace pair exists the call raises, the wrapper appends a message that demands only a JSON object and retries. HTTP errors 429, 500, 502 and 503 are retried with a growing sleep of two, five and eight seconds. Any other status propagates at once.
+
+The measurements below come from the three traced roadmaps in the live database. They are a small sample and they are reported as such.
+
+| Stage | Wall time | Model calls |
+|---|---|---|
+| Researcher | 0.7 to 1.0 s | 0 |
+| Builder | 2.2 to 2.6 s | 1 |
+| Validator | 0 ms when the count is valid | 0, or 1 after a repair |
+
+A single model call carries about 1,900 tokens of prompt and completion together. At the indicative prices in the code of 0.05 dollars per million prompt tokens and 0.10 per million completion tokens that is about 0.00018 dollars a call.
+
+## Module content on demand
+
+A module's material is generated the first time a learner opens it and stored on the roadmap row afterwards. Reopening a module serves the stored copy in about a millisecond, which a fix in December 2026 put in place after the detail action was found to regenerate the guide on every call.
+
+The guide request asks for two or three paragraphs of 150 to 220 words with no lists or headings, plus a worked example with a setup line, three to five numbered steps, a result line and a warning about a common mistake. The prompt is grounded in two Wikipedia extracts found by searching the topic and the module title together. When that search returns nothing the server falls back to the topic alone, a fix that came out of the test suite when a module came back with an empty source list. Steps are stripped of any numbering the model adds because the interface numbers them, and a worked example with fewer than two steps is discarded.
+
+The quiz request receives the guide text and the titles of the videos the learner watched, and asks for three to five questions that each target one concept. Each question carries a kind of recall, apply or trap, four options of under 90 characters, the index of the answer and a one sentence explanation. The server validates every question and drops any that misses a field. The pass mark is two thirds of the questions asked, rounded up, with a floor of two.
+
+The frontend stores guides and quizzes in `localStorage` as they are generated. A learner who loses the connection can still open every module they have already visited, and the interface shows one offline banner under the top bar.
+
+## Video and course discovery
+
+Videos come from a scrape of the YouTube results page with a browser user agent, which needs no API key. The HTML is split on the literal `videoRenderer":{` marker and the fields are read from each chunk, because a lazy regular expression over the whole page matched nothing. Every candidate is then verified through the oEmbed endpoint, and a video that cannot be embedded or has been removed fails that check and is dropped. Three verified videos are stored per module. Course links are deterministic search deep links on Coursera, Udemy, Khan Academy, freeCodeCamp and YouTube, never invented course slugs. The approach follows one rule, only scraped and verified content is shown, because an invented identifier renders as a broken embed.
+
+## Frontend
+
+The interface is seven pages served by one router. The dashboard lists roadmaps as cards with a coloured banner, a progress chip and the next module. The roadmap page shows the module track with a pill per module and a course outline. The module page has a hero in the module colour, three section cards for the video, the guide and the quiz, and a previous and next pair at the bottom. Settings and the admin overview complete the set.
+
+The visual system was rebuilt twice. The first rebuild moved the app to Material 3 in the Google theme. A second pass in December 2026 fixed the layout problems that screenshots exposed. A menu button showed on desktop, the password toggle sat outside its box, the activity grid left a hole under the cards, and stacked page padding made every page start at a different edge. Type is the system font stack, no font file is loaded, and the only breakpoint is at 860 pixels where the navigation drawer becomes a modal bottom sheet with a focus trap.
+
+Accessibility is part of the component contract. Every control shows a two pixel focus ring. The quiz options are real radio inputs inside a fieldset with a legend. Progress bars carry `role` and aria value attributes, the topic check appears as an alert dialog, and generation progress is announced through a live region. Reduced motion removes every transition.
+
+## Tracing and metrics
+
+Every model call records the model name, wall time in milliseconds, prompt tokens, completion tokens and completion tokens per second. The stage wrapper drains the call list after each stage, so the stored trace attributes each call to the researcher, the builder or the validator. Totals roll the trace up to calls, tokens, milliseconds, tokens per second and an indicative cost in dollars. A roadmap response carries its own trace and totals for admins, and the metrics endpoint aggregates every stored trace for the account.
+
+## Testing
+
+The test suite is Playwright with 29 checks in the default run and four more behind a `GENERATION` flag. Every check runs against an isolated instance, a copy of the built frontend and the server on its own port with an empty database, never the live deployment. Each test creates its own client through a cookie jar and sends a unique `X-Forwarded-For` value, so the per address sign in limit never trips during a run. The limit itself is covered once from one fixed address, where the sixteenth attempt must answer 429.
+
+Expectations are computed from the data at run time, never typed in from memory. The activity test reads the completion timestamps the server returns and asserts that the day keys map to the right counts. The topic test sends an 81 character topic and expects 422, because the server cuts at 80 characters and then judges what is left. The generation tests build a real roadmap, walk a learner through a module and check that a nonsense topic opens the suggestion panel.
+
+The suite found four real defects. A module came back with no sources when Wikipedia search missed. The detail action regenerated the guide on every call. A phone layout overflowed by up to 35 pixels on a wide table. A sign out followed by an immediate navigation could race the session clear. Each was fixed and now has a check.
+
+## Security and privacy
+
+The session cookie is HttpOnly and every password is scrypt hashed with a per user salt. All SQL is parameterised. Model output is rendered as text nodes by React, never as HTML, so a guide cannot inject markup. The model sees nothing except the topic, public Wikipedia extracts and the titles of videos a learner watched, and no personal data leaves the server. The model key and the admin list are read from a file outside the served tree, and the served directory is a build output rather than a checkout.
+
+## Performance and limits
+
+The three generation stages take three to four seconds on the free tier, and the builder call takes most of that time. Opening a new module costs one guide call and one quiz call, each with a 45 second timeout, and the free tier returns 429 on bursts, which the retry loop absorbs but cannot remove. A generation blocked by that limit surfaces as an error with a retry button rather than an endless spinner.
+
+The model is small and its output varies. Guides are grounded in at most three Wikipedia extracts, so a topic with thin coverage gets a thinner guide. The quiz pass mark is a comprehension check, not an assessment, and nothing about a learner's progress leaves their own account.
+
+## Known limitations and next steps
+
+Rate limits live in memory and reset on restart. A roadmap cannot be edited after generation, and a module cannot be reordered. The Android build is a Capacitor wrapper around the same web code, so it depends on the server and only caches visited modules. The next pieces of work are a retrieval step over course material so a learner can bring their own notes, and a spaced repetition schedule over the quizzes that already exist.
+
+## Repository map
+
+| Path | Contents |
+|---|---|
+| `server.py` | The backend, about 1,250 lines of standard library Python |
+| `src/` | React pages, components, services and stylesheets |
+| `e2e/` | Playwright suite, the isolated instance runner and the screenshot audit |
+| `docs/` | Screenshots and this report |
+| `PRODUCT.md`, `DESIGN.md`, `ARCHITECTURE.md` | Product scope, design system and the short architecture note |
