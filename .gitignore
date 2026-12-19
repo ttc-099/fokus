@@ -36,3 +36,4 @@ playwright-report/
 
 # screenshots from the audit script
 e2e/shots/
+e2e-instance.log
