@@ -689,12 +689,14 @@ def roadmap_json(row, admin=False):
 
 def roadmap_summary(row):
     modules = json.loads(row["modules"])
-    next_mod = next((m["title"] for m in modules if not m.get("done")), None)
+    next_index = next((i for i, m in enumerate(modules) if not m.get("done")), None)
+    next_mod = modules[next_index]["title"] if next_index is not None else None
     return {"id": row["id"], "topic": row["topic"],
             "createdAt": row["created_at"],
             "total": len(modules),
             "done": sum(1 for m in modules if m.get("done")),
-            "next": next_mod}
+            "next": next_mod,
+            "nextIndex": next_index}
 
 
 def load_owned(c, user_id, roadmap_id):
@@ -992,7 +994,8 @@ class Handler(SimpleHTTPRequestHandler):
                 "agentAverages": (lambda ag: {k: round(v[0] / v[1]) for k, v in ag.items()})((
                     lambda: ({}))() if not rows else _agent_averages(rows)),
                 "config": {"admins": sorted(ADMIN_USERS), "sessionDays": SESSION_DAYS,
-                           "authRateLimit": AUTH_MAX, "aiPerWindow": AI_MAX},
+                           "authRateLimit": AUTH_MAX, "authWindowSeconds": AUTH_WINDOW,
+                           "aiPerWindow": AI_MAX, "aiWindowSeconds": AI_WINDOW},
                 "series": series,
                 "topUsers": [{"username": k, "roadmaps": v["roadmaps"], "done": v["done"]} for k, v in top],
                 "recent": [{"topic": r["topic"], "owner": r["username"],
