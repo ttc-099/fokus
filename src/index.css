@@ -8,19 +8,6 @@
 @import "./styles/module.css";
 @import "./styles/pages.css";
 
-@font-face {
-  font-family: "Roboto";
-  src: url("./assets/fonts/roboto-latin.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Figtree";
-  src: url("./assets/fonts/figtree-latin.woff2") format("woff2");
-  font-weight: 300 900;
-  font-display: swap;
-}
-
 :root {
   /* material 3, google theme */
   --primary: #0b57d0;
@@ -69,8 +56,9 @@
   --e3: 0 4px 4px rgba(60, 64, 67, 0.3), 0 8px 12px 6px rgba(60, 64, 67, 0.15);
 
   /* type */
-  --font-body: "Roboto", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  --font-title: "Figtree", "Roboto", system-ui, sans-serif;
+  /* system fonts only, nothing is downloaded */
+  --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-title: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
 
   /* layout */
   --bar-h: 64px;
@@ -437,31 +425,6 @@ h1.page-title {
   to {
     transform: rotate(360deg);
   }
-}
-
-/* the floating action button, phones only by default */
-.fab {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 20;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 56px;
-  padding: 0 16px 0 12px;
-  border: 0;
-  border-radius: var(--r-md);
-  background: var(--secondary-container);
-  color: var(--on-secondary-container);
-  font: 500 14px/20px var(--font-body);
-  box-shadow: var(--e3);
-  cursor: pointer;
-  transition: box-shadow 0.15s var(--ease), background-color 0.15s var(--ease);
-}
-.fab:hover {
-  box-shadow: var(--e3);
-  background: #b3dff5;
 }
 
 /* browser chrome the app owns */
