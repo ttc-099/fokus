@@ -1,0 +1,25 @@
+# FOKUS end-to-end tests
+
+Playwright drives the real backend with a copy of the built frontend and an empty database, so nothing here touches a live instance. Each run copies `server.py` and `dist/` into `e2e/.instance/`, patches the port and starts a second server on 127.0.0.1:8799.
+
+## Run
+
+```
+npm install
+npx playwright install chromium
+npx playwright test                 # api, desktop ui, mobile, about a minute, no model calls
+GENERATION=1 npx playwright test    # adds the real generation flows, spends Groq calls
+```
+
+Set `FOKUS_TEST_PORT` to move the instance port and `FOKUS_TEST_ADMIN` to the username `FOKUS_ADMIN` lists (default `demoiro`). The admin tests register that name on the isolated instance, so its password there is whatever the suite sets and the live account is unaffected.
+
+## What is covered
+
+- `api.auth` register validation, cookie flags, duplicate names, wrong passwords, logout invalidation, the 401 wall on every protected route, validate-topic previews.
+- `api.roadmap` topic validation and gate rejection with suggestions, admin 403, owner-only access from other accounts, toggle round trip with timestamps, activity counts, delete, learner lockout from admin endpoints, admin aggregates and trace visibility.
+- `api.generation` (opt in) module count 5 to 12 with unique titles, guide structure (v3, sources on wikipedia.org, worked example 2 to 5 steps), idempotent regeneration, three oEmbed checked videos, five course deep links, quiz shape and pass mark, banana rejection by the judge.
+- `ui` landing links, auth tabs and server errors shown inline, protected route redirects, sign in to dashboard, cached user in localStorage, sign out clearing it, roadmap cards with progress, the gate's message in the create box.
+- `ui.generation` (opt in) one learner journey, dashboard to roadmap to module, guide and worked example render, quiz answered from the stored keys, pass, complete and continue, Done and Up next chips back on the roadmap.
+- `mobile` 390 px, no horizontal overflow on landing, login, dashboard, roadmap and module pages, the contents toggle on the course page.
+
+Roadmaps that need no model are inserted straight into the instance database by the tests, which is why `node:sqlite` appears in the fixtures.

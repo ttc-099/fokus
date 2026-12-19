@@ -355,7 +355,9 @@ def trace_totals(trace):
 
 
 def generate_detail(topic, title, index):
-    sources = wiki_research(f"{topic} {title}", n=2)
+    # a module title plus topic can miss on wikipedia search. fall back to the
+    # topic alone so the guide keeps its grounding and its sources
+    sources = wiki_research(f"{topic} {title}", n=2) or wiki_research(topic, n=2)
     data = groq_chat([
         {"role": "system",
          "content": "You write focused study guides. Output strict JSON only, no prose."},
