@@ -1179,6 +1179,10 @@ class Handler(SimpleHTTPRequestHandler):
                 c.execute("UPDATE roadmaps SET modules = ? WHERE id = ?",
                           (json.dumps(modules), roadmap_id))
             else:  # detail
+                # a guide is generated once and stored, like resources and the quiz
+                if modules[index].get("detail"):
+                    row = load_owned(c, user["id"], roadmap_id)
+                    return self._json(200, roadmap_json(row))
                 if not ai_allowed(self.client_ip()):
                     return self._json(429, {"error": "rate limited, try again later"})
                 try:
