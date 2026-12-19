@@ -3,6 +3,7 @@
 // so saved copies do not look like broken pages. dismissable per outage.
 
 import { useEffect, useState } from "react";
+import { IconClose } from "./icons";
 
 const OfflineNotice = () => {
   const [offline, setOffline] = useState(!navigator.onLine);
@@ -32,7 +33,7 @@ const OfflineNotice = () => {
         aria-label="Dismiss the offline notice"
         onClick={() => setDismissed(true)}
       >
-        ×
+        <IconClose size={18} />
       </button>
     </div>
   );
