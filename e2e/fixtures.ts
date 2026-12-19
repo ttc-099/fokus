@@ -1,3 +1,5 @@
+/* eslint-disable react-hooks/rules-of-hooks -- "use" is the playwright fixture callback, not a react hook */
+/* eslint-disable @typescript-eslint/no-explicit-any -- api json is untyped in test helpers */
 import { test as base, expect, request } from "@playwright/test";
 
 // every test gets its own client address through X-Forwarded-For, the header the server trusts
@@ -47,7 +49,9 @@ export async function apiClient(baseURL: string, ip = uniqueIp()): Promise<Api> 
     let json: any = null;
     try {
       json = await res.json();
-    } catch {}
+    } catch {
+      // no json body
+    }
     return { status: res.status(), json, setCookie: set, cookie: jar };
   };
   return { call, dispose: () => ctx.dispose() };

@@ -32,13 +32,20 @@ test.describe("signed out", () => {
     await expect(page).not.toHaveURL(/dashboard|roadmap/);
   });
 
-  test("every protected route shows a visitor the landing page, with no app chrome", async ({ page }) => {
+  test("a visitor on a protected route is sent to the form, remembering where they were going", async ({ page }) => {
     for (const path of [ui.roadmap(1), "/fokus/roadmap/1/m/0", "/fokus/settings", "/fokus/admin"]) {
       await page.goto(path);
-      await expect(page.getByRole("heading", { level: 1 })).toContainText("Type any topic.");
-      await expect(page.locator("text=Sign out")).toHaveCount(0);
-      await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
+      // the router sees paths without the /fokus mount prefix
+      await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path.replace("/fokus", ""))}`));
+      await expect(page.getByPlaceholder("3-24 letters, numbers or _")).toBeVisible();
     }
+  });
+
+  test("an unknown address gets a not found page with a way back", async ({ page }) => {
+    await page.goto("/fokus/nowhere-at-all");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Not found");
+    await page.getByRole("link", { name: "Go to FOKUS" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Type any topic.");
   });
 });
 
@@ -57,6 +64,29 @@ test.describe("signed in", () => {
     // the session is gone on the server too, a reload stays on the landing page
     await page.goto(ui.root);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Type any topic.");
+  });
+
+  test("after signing in from a redirect the learner lands on the page they asked for, and a crafted next stays inside the app", async ({ page }) => {
+    const api = await apiClient(apiBase);
+    const name = uniqueName("pw_next");
+    await signUp(api, name);
+    const id = await seedRoadmap(name, "Origami", ["Folding the base", "The crane"]);
+    await api.dispose();
+    await page.goto(ui.roadmap(id));
+    await expect(page).toHaveURL(/\/login\?next=/);
+    await page.getByPlaceholder("3-24 letters, numbers or _").fill(name);
+    await page.getByPlaceholder("At least 6 characters").fill("pw-pass-123");
+    await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+    await expect(page).toHaveURL(new RegExp(`/roadmap/${id}$`));
+    await expect(page.locator(".cell-name")).toHaveCount(2);
+    await page.goto(ui.root);
+    await page.locator("text=Sign out").click();
+    await page.goto("/fokus/login?next=//evil.example/phish");
+    await page.getByPlaceholder("3-24 letters, numbers or _").fill(name);
+    await page.getByPlaceholder("At least 6 characters").fill("pw-pass-123");
+    await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+    await expect(page).toHaveURL(/\/fokus\/?$/);
+    await expect(page.getByRole("button", { name: "New roadmap" })).toBeVisible();
   });
 
   test("the dashboard lists roadmaps as cards with their progress", async ({ page }) => {

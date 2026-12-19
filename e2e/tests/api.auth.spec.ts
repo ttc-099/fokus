@@ -3,7 +3,7 @@ import { test, expect, apiClient, signUp, uniqueName, apiBase } from "../fixture
 const base = apiBase;
 
 test.describe("accounts and sessions", () => {
-  test("the session cookie is HttpOnly, SameSite=Lax and Secure", async ({ }) => {
+  test("the session cookie is HttpOnly, SameSite=Lax and Secure", async () => {
     const api = await apiClient(base);
     const res = await signUp(api, uniqueName("pw_cookie"));
     expect(res.setCookie).toMatch(/fokus_session=/);

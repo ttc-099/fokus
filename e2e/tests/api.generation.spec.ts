@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- api json is untyped in test fixtures */
 import { test, expect } from "@playwright/test";
 import { apiClient, signUp, uniqueName, apiBase } from "../fixtures";
 
