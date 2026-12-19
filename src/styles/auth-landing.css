@@ -114,13 +114,13 @@
 
 .auth-card form {
   display: grid;
-  gap: 16px;
+  gap: 20px;
 }
 
-.auth-note {
-  font: 400 14px/20px var(--font-body);
-  color: var(--on-surface-variant);
+.auth-card form .btn-primary {
+  margin-top: 4px;
 }
+
 
 /* ---------- outlined text field with a floating label ---------- */
 .o-field {
@@ -192,7 +192,8 @@
   padding-right: 52px;
 }
 
-.pass-toggle {
+/* .icon-btn comes later in the cascade and sets position relative, so the wrap carries the selector */
+.pass-wrap .pass-toggle {
   position: absolute;
   right: 8px;
   top: 50%;
@@ -264,6 +265,14 @@
   border-radius: var(--r-lg);
   box-shadow: var(--e1);
   text-align: left;
+}
+
+.lp-demo-label {
+  margin-bottom: -4px;
+  font: 500 12px/16px var(--font-body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
 }
 
 .lp-demo-head {
@@ -429,6 +438,11 @@
 
   .lp-cell-name {
     white-space: normal;
+  }
+
+  /* the hero carries both calls to action, the bar keeps only sign in */
+  .lp-nav .lp-nav-create {
+    display: none;
   }
 }
 

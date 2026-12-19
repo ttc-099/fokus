@@ -117,10 +117,6 @@ const Login = () => {
             {busy ? (mode === "signin" ? "Signing in..." : "Creating account...") : mode === "signin" ? "Sign in" : "Create account"}
           </button>
         </form>
-
-        <p className="auth-note">
-          Roadmaps come from a free AI with Wikipedia research, real YouTube videos and course links.
-        </p>
       </div>
     </div>
   );

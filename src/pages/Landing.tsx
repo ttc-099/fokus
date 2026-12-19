@@ -79,6 +79,7 @@ const PathDemo = () => {
 
   return (
     <div className="lp-demo" role="img" aria-label={`A path building itself, module by module. Topic ${demo.topic}, ${checked} of ${total} modules done.`}>
+      <p className="lp-demo-label" aria-hidden="true">Sample roadmap, replayed</p>
       <div className="lp-demo-head" aria-hidden="true">
         <span className="lp-demo-input text-field">{demo.topic}</span>
         <span className="lp-demo-go btn-primary">New roadmap</span>
@@ -119,7 +120,7 @@ const Landing = () => (
       </span>
       <span className="lp-nav-links">
         <Link className="btn-outlined" to="/login">Sign in</Link>
-        <Link className="btn-primary" to="/login?tab=register">Create account</Link>
+        <Link className="btn-primary lp-nav-create" to="/login?tab=register">Create account</Link>
       </span>
     </nav>
 
