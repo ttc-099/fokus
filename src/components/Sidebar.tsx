@@ -150,10 +150,12 @@ const Sidebar = () => {
 
   return (
     <aside className="sidebar">
-      <div className="side-scroll">
-        <SideNav />
+      <div className="sidebar-inner">
+        <div className="side-scroll">
+          <SideNav />
+        </div>
+        <SideAccount />
       </div>
-      <SideAccount />
     </aside>
   );
 };
