@@ -713,6 +713,15 @@
   .module-page {
     padding-bottom: 32px;
   }
+
+  /* finger sized rows and chips */
+  .step-chip,
+  .source-chip,
+  .module-back,
+  .video-row-main {
+    min-height: 40px;
+  }
+
   .module-topbar {
     margin-bottom: 8px;
   }

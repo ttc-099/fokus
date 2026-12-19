@@ -469,6 +469,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* finger sized chips */
+  .assist-chip,
+  .gate-chip {
+    min-height: 40px;
+  }
+
   .continue-side {
     justify-content: start;
   }

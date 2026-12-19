@@ -8,7 +8,8 @@ import { Navigate, useParams } from "react-router-dom";
 import { api, useAuth, type AdminRoadmapRow, type AdminStats, type AdminUser } from "../services/api";
 import { ago, csvCell, dayFirst } from "../services/format";
 
-const hues = ["#2563eb", "#059669", "#b45309", "#7c3aed", "#0e7490", "#be123c"];
+// dark enough that white initials clear 4.5 to 1
+const hues = ["#2563eb", "#047857", "#b45309", "#7c3aed", "#0e7490", "#be123c"];
 const chipBg = (name: string) => hues[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % hues.length];
 
 const TABS = ["overview", "usage", "users", "content"] as const;
