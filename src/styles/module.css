@@ -1,1 +1,777 @@
-/* module surface, Material 3 restyle in progress */
+/* module surface: one module as a reading page. the hue hero, the three step
+   chips, then Watch, Read and Check as white cards. */
+
+.module-page {
+  width: 100%;
+  max-width: 740px;
+  margin: 0 auto;
+  padding-bottom: 48px;
+}
+
+/* the way back, and where you are in the roadmap */
+.module-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.module-back {
+  min-width: 0;
+  margin-left: -16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.module-count {
+  flex-shrink: 0;
+  font: 400 14px/20px var(--font-body);
+  color: var(--on-surface-variant);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the hero: the module hue as a banner, its ink for the title and the summary */
+.module-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 24px;
+  border-radius: var(--r-lg);
+  background: linear-gradient(135deg, var(--hue), var(--hue-2));
+  color: var(--hue-ink);
+}
+.module-hero-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  background: var(--hue-ink);
+  color: var(--hue-2);
+  font: 600 14px/20px var(--font-title);
+  font-variant-numeric: tabular-nums;
+}
+.module-hero.is-done .module-hero-step {
+  padding: 0 8px;
+}
+.module-hero h1 {
+  max-width: 32ch;
+  font: 500 24px/32px var(--font-title);
+  overflow-wrap: anywhere;
+}
+.module-hero p {
+  max-width: 64ch;
+  font: 400 16px/26px var(--font-body);
+}
+
+/* the step chips: assist chips that scroll to their section */
+.module-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.step-chip,
+.source-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--outline);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font: 500 14px/20px var(--font-body);
+  color: var(--on-surface);
+  text-decoration: none;
+  transition: background-color 0.15s var(--ease);
+}
+/* the chip stays 32px as M3 draws it, its hit area grows to 40px */
+.step-chip::before,
+.source-chip::before {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+.step-chip:hover,
+.source-chip:hover {
+  background: var(--state-hover);
+  text-decoration: none;
+}
+.step-chip svg,
+.source-chip svg {
+  flex-shrink: 0;
+  color: var(--on-surface-variant);
+}
+.source-chip {
+  font-weight: 400;
+  color: var(--primary);
+}
+.source-chip svg {
+  color: inherit;
+}
+.source-chip-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* sections: white cards, the title with a tonal number badge */
+.section-card {
+  margin-bottom: 16px;
+  scroll-margin-top: 24px;
+}
+.section-card > h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  font: 500 16px/22px var(--font-title);
+  color: var(--on-surface);
+}
+.step-badge {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--tone);
+  color: var(--tone-ink);
+  font: 600 14px/20px var(--font-title);
+}
+.section-card h4 {
+  margin: 24px 0 10px;
+  font: 500 14px/20px var(--font-title);
+  color: var(--on-surface);
+}
+
+/* a failed fetch inside a section, and the waits */
+.section-card .content-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 400 14px/20px var(--font-body);
+  color: var(--on-surface-variant);
+}
+.section-card .content-error {
+  margin-bottom: 12px;
+}
+.content-error p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.content-error svg,
+.quiz-error svg {
+  flex-shrink: 0;
+}
+
+/* ---------- watch ---------- */
+.video-embed {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-md);
+  border: 1px solid var(--outline-variant);
+  background: #000;
+  overflow: hidden;
+}
+.video-embed iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+.video-title-line {
+  margin-top: 16px;
+  font: 500 16px/22px var(--font-title);
+  color: var(--on-surface);
+}
+.video-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin: 4px 0 0 -16px;
+  padding: 0 16px;
+  border-radius: var(--r-full);
+  color: var(--primary);
+  font: 500 14px/20px var(--font-body);
+  text-decoration: none;
+  transition: background-color 0.15s var(--ease);
+}
+.video-now:hover {
+  background: rgba(11, 87, 208, 0.08);
+  text-decoration: none;
+}
+.video-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+}
+.video-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.video-row + .video-row {
+  border-top: 1px solid var(--outline-variant);
+}
+.video-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  color: var(--on-surface);
+  text-decoration: none;
+  transition: background-color 0.15s var(--ease);
+}
+.video-row-main:hover {
+  background: var(--state-hover);
+}
+.video-row-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font: 400 14px/20px var(--font-body);
+}
+.video-row-title svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--on-surface-variant);
+}
+.video-row-channel {
+  flex-shrink: 0;
+  max-width: 40%;
+  font: 400 14px/20px var(--font-body);
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.video-row-open {
+  flex-shrink: 0;
+}
+
+/* ---------- read ---------- */
+.guide-body {
+  max-width: 68ch;
+}
+.guide-body p {
+  margin: 0 0 16px;
+  font: 400 16px/26px var(--font-body);
+  color: var(--on-surface);
+}
+.guide-body p:last-child {
+  margin-bottom: 0;
+}
+
+/* the worked example: the stage skill done once, start to finish */
+.worked {
+  margin: 24px 0 8px;
+  padding: 20px 24px;
+  border-radius: var(--r-md);
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.worked-label {
+  margin: 0 0 8px;
+  font: 500 12px/16px var(--font-body);
+}
+.worked-setup {
+  margin: 0 0 12px;
+  font: 400 16px/22px var(--font-body);
+}
+.worked-steps {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.worked-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font: 400 16px/24px var(--font-body);
+}
+.worked-num {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--on-tertiary-container);
+  color: var(--tertiary-container);
+  font: 500 12px/16px var(--font-body);
+}
+.worked-result {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(29, 25, 43, 0.12);
+  font: 500 16px/22px var(--font-body);
+}
+.worked-watchout {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  font: 400 14px/20px var(--font-body);
+}
+.worked-watchout svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.sources-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* course deep links */
+.link-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.course-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-md);
+  color: var(--on-surface);
+  text-decoration: none;
+  overflow: hidden;
+  transition: box-shadow 0.15s var(--ease);
+}
+.course-row:hover {
+  box-shadow: var(--e1);
+}
+.course-row::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--state-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s var(--ease);
+}
+.course-row:hover::after {
+  opacity: 1;
+}
+.course-row > * {
+  position: relative;
+}
+.course-platform {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-full);
+  background: var(--surface-variant);
+  color: var(--on-surface-variant);
+  font: 500 12px/16px var(--font-body);
+}
+.course-name {
+  flex: 1;
+  min-width: 0;
+  font: 400 14px/20px var(--font-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.course-row > svg {
+  flex-shrink: 0;
+  color: var(--on-surface-variant);
+}
+
+/* ---------- check ---------- */
+.quiz-intro {
+  margin: 0;
+  font: 400 16px/24px var(--font-body);
+  color: var(--on-surface-variant);
+}
+.quiz-intro-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 20px 24px;
+  border-radius: var(--r-md);
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.quiz-intro-card .quiz-intro {
+  flex: 1 1 320px;
+  max-width: 60ch;
+  color: inherit;
+}
+.quiz-intro-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.quiz-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 400 14px/20px var(--font-body);
+  color: var(--error);
+}
+
+.quiz-block {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* one fieldset per question, a low card */
+.quiz-question {
+  min-width: 0;
+  margin: 0;
+  padding: 0 20px 20px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface-low);
+}
+.quiz-q-text {
+  padding: 20px 0 0;
+  margin: 0 0 4px;
+  font: 500 16px/24px var(--font-title);
+  color: var(--on-surface);
+}
+.quiz-kind {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-full);
+  font: 500 12px/16px var(--font-body);
+}
+.quiz-kind.apply {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.quiz-kind.trap {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+/* a 48px radio row. the native radio stays in the DOM for the group
+   semantics and the keyboard, the drawn one is what the eye follows */
+.quiz-opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: var(--r-md);
+  font: 400 16px/24px var(--font-body);
+  color: var(--on-surface);
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease);
+}
+.quiz-opt input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+.quiz-opt:hover:not(:has(input:disabled)) {
+  background: var(--state-hover);
+}
+.quiz-opt:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.quiz-opt:has(input:disabled) {
+  cursor: default;
+}
+.quiz-opt.picked {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.quiz-opt.correct {
+  background: var(--success-container);
+  color: var(--on-success-container);
+}
+.quiz-opt.wrong {
+  background: var(--error-container);
+  color: var(--on-error-container);
+}
+/* the radio: 20px, 2px outline. picked fills with the primary container and grows a dot */
+.quiz-radio {
+  position: relative;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--outline);
+  display: grid;
+  place-items: center;
+  transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
+}
+.quiz-radio::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+  transform: scale(0);
+  transition: transform 0.15s var(--ease);
+}
+.quiz-opt.picked .quiz-radio {
+  border-color: var(--primary);
+  background: var(--primary-container);
+}
+.quiz-opt.picked .quiz-radio::after {
+  transform: scale(1);
+}
+.quiz-opt.correct .quiz-radio {
+  border-color: var(--success);
+  background: var(--success-container);
+}
+.quiz-opt.correct .quiz-radio::after {
+  background: var(--success);
+  transform: scale(1);
+}
+.quiz-opt.wrong .quiz-radio {
+  border-color: var(--error);
+  background: var(--error-container);
+}
+.quiz-opt.wrong .quiz-radio::after {
+  background: var(--error);
+  transform: scale(1);
+}
+.quiz-opt-text {
+  flex: 1;
+  min-width: 0;
+}
+.quiz-opt-letter {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(31, 31, 31, 0.08);
+  font: 500 12px/16px var(--font-body);
+}
+.quiz-why {
+  margin: 12px 0 0;
+  font: 400 14px/20px var(--font-body);
+  color: var(--on-surface-variant);
+}
+.quiz-why.ok {
+  color: var(--success);
+}
+
+/* the result: one banner across the card */
+.quiz-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px 24px;
+  border-radius: var(--r-md);
+  background: var(--error-container);
+  color: var(--on-error-container);
+}
+.quiz-result.pass {
+  background: var(--success-container);
+  color: var(--on-success-container);
+}
+.quiz-score {
+  margin: 0;
+  font: 500 16px/24px var(--font-body);
+}
+
+/* the way forward */
+.module-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 24px 0 8px;
+}
+.module-actions .error-text {
+  margin: 0;
+}
+.complete-hint {
+  margin: 0;
+  font: 400 14px/20px var(--font-body);
+  color: var(--on-surface-variant);
+}
+
+/* previous and next as two outlined cards */
+.prevnext {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+.prevnext-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid #dadce0;
+  border-radius: var(--r-md);
+  color: var(--on-surface);
+  text-decoration: none;
+  overflow: hidden;
+  transition: box-shadow 0.15s var(--ease);
+}
+.prevnext-btn:hover {
+  box-shadow: var(--e1);
+}
+.prevnext-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--state-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s var(--ease);
+}
+.prevnext-btn:hover::after {
+  opacity: 1;
+}
+.prevnext-btn > * {
+  position: relative;
+}
+.prevnext-btn svg {
+  flex-shrink: 0;
+  color: var(--on-surface-variant);
+}
+.prevnext-btn.prevnext-next {
+  justify-content: flex-end;
+}
+.prevnext-btn.prevnext-next .prevnext-text {
+  align-items: flex-end;
+  text-align: right;
+}
+.prevnext-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.prevnext-word {
+  font: 400 12px/16px var(--font-body);
+  color: var(--on-surface-variant);
+}
+.prevnext-label {
+  font: 500 14px/20px var(--font-title);
+  color: var(--on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 860px) {
+  .module-page {
+    padding-bottom: 32px;
+  }
+  .module-topbar {
+    margin-bottom: 8px;
+  }
+  .module-hero {
+    padding: 20px 16px;
+  }
+  .module-steps {
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .step-chip,
+  .source-chip {
+    padding: 0 12px;
+  }
+  /* the section top lands under the phone bar and the course bar */
+  .section-card {
+    padding: 20px 16px;
+    scroll-margin-top: calc(var(--bar-h) + 48px + 12px);
+  }
+  .video-row-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .video-row-channel {
+    max-width: 100%;
+  }
+  .worked {
+    padding: 16px;
+  }
+  .quiz-intro-card {
+    padding: 16px;
+  }
+  .quiz-question {
+    padding: 0 12px 16px;
+  }
+  .quiz-q-text {
+    padding-top: 16px;
+  }
+  .quiz-opt {
+    gap: 12px;
+    padding: 8px 12px;
+  }
+  .quiz-result {
+    padding: 16px;
+  }
+  .module-actions .btn-primary {
+    width: 100%;
+  }
+  .prevnext {
+    grid-template-columns: 1fr;
+  }
+  /* next leads on a phone, its arrow still points the way */
+  .prevnext-btn.prevnext-next {
+    order: -1;
+    justify-content: space-between;
+  }
+  .prevnext-btn.prevnext-next .prevnext-text {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
