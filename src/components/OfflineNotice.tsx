@@ -3,7 +3,7 @@
 // so saved copies do not look like broken pages. dismissable per outage.
 
 import { useEffect, useState } from "react";
-import { IconClose } from "./icons";
+import { IconAlert, IconClose } from "./icons";
 
 const OfflineNotice = () => {
   const [offline, setOffline] = useState(!navigator.onLine);
@@ -26,10 +26,13 @@ const OfflineNotice = () => {
   if (!offline || dismissed) return null;
   return (
     <div className="offline-notice" role="status">
-      <span>Offline. Saved roadmaps still open; videos and new guides need a connection.</span>
+      <span className="offline-text">
+        <IconAlert size={18} />
+        Offline. Saved roadmaps still open. Videos and new guides need a connection.
+      </span>
       <button
         type="button"
-        className="offline-close"
+        className="icon-btn offline-close"
         aria-label="Dismiss the offline notice"
         onClick={() => setDismissed(true)}
       >

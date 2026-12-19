@@ -18,7 +18,8 @@ import { cachedUser } from "./services/offline";
 import { safeNext, withNext } from "./services/next";
 
 const NotFound = () => (
-  <div className="page">
+  <div className="page not-found">
+    <span className="brand-mark" aria-hidden="true">F</span>
     <h1 className="page-title">Not found</h1>
     <p className="hint">There is no page at this address.</p>
     <Link to="/" className="btn-secondary">Go to FOKUS</Link>
@@ -44,7 +45,12 @@ function App() {
 
   if (user === undefined) {
     // avoid flashing the login page to someone with a live session
-    return <div className="boot-splash"><p className="loading">Loading...</p></div>;
+    return (
+      <div className="boot-splash">
+        <span className="brand-mark" aria-hidden="true">F</span>
+        <p className="loading">Loading...</p>
+      </div>
+    );
   }
 
   // an app page with nobody signed in: the sign-in form, then straight back here
