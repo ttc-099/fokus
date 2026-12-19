@@ -1,7 +1,7 @@
 // src/components/CourseSidebar.tsx
-// inside a roadmap the side column becomes a course tree: the main topic,
-// then the reading topic of each module (book), with the open module's
-// videos and its check listed under it, each with a type icon.
+// inside a roadmap the side column becomes the course outline: the topic,
+// then one row per module in its own hue, with the open module's videos
+// and its check listed under it, each with a type icon.
 
 import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -47,28 +47,22 @@ const CourseSidebar = ({ roadmapId, activeIndex }: { roadmapId: number; activeIn
         <Link to="/" className="side-link"><IconMap size={17} /><span>My roadmaps</span></Link>
       </div>
 
-      {/* mobile only: one bar that opens the outline */}
+      {/* phones only: one bar that opens the outline */}
       <button type="button" className="course-toggle" aria-expanded={open} aria-controls="course-modules"
               aria-label={`${roadmap?.topic ?? "Course"} contents`}
               onClick={() => setOpen(!open)}>
         <span className="course-toggle-topic">{roadmap?.topic ?? (state === "missing" ? "Course unavailable" : "Course")}</span>
-        <span className="course-toggle-count">{state === "ready" ? `${done}/${total} done` : ""}</span>
+        <span className="course-toggle-count">{state === "ready" ? `${done}/${total} Contents` : ""}</span>
       </button>
 
       {state === "missing" ? (
         <p className="side-empty course-missing">This roadmap is not on this device. Reconnect to open it.</p>
       ) : (
       <div className="course-tree">
-        {/* the main topic is the parent item */}
-        <div className="course-topic-row">
-          <span className="course-topic-name">{roadmap?.topic ?? "Loading..."}</span>
-          <span className="course-topic-count">{done}/{total}</span>
-        </div>
-        <div className="course-bar-wrap">
-          <div className="progress-bar course-bar" role="progressbar" aria-label="Modules done"
-               aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
-            <div className="progress-fill" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
-          </div>
+        {/* the outline head: the topic, then how many of its modules are done */}
+        <div className="course-outline">
+          <p className="course-outline-title">{roadmap?.topic ?? "Loading..."}</p>
+          <span className="small course-outline-meta">{done}/{total} modules</span>
         </div>
 
         <nav className={`course-modules ${open ? "open" : ""}`} id="course-modules" aria-label="Course contents">
@@ -80,9 +74,9 @@ const CourseSidebar = ({ roadmapId, activeIndex }: { roadmapId: number; activeIn
                 className={`course-sub ${m.done ? "done" : ""} ${i === activeIndex ? "current" : ""}`}
                 onClick={() => setOpen(false)}
               >
-                <span className="course-num">{String(i + 1).padStart(2, "0")}</span>
+                <span className={`course-dot cell-${(i % 8) + 1}`} aria-hidden="true" />
                 <span className="course-sub-title">{m.title}</span>
-                {m.done ? <span className="course-sub-check"><IconCheck size={12} /></span> : null}
+                {m.done ? <span className="course-sub-check"><IconCheck size={14} /></span> : null}
               </Link>
 
               {/* videos and the check of the module you are in */}
@@ -108,7 +102,7 @@ const CourseSidebar = ({ roadmapId, activeIndex }: { roadmapId: number; activeIn
                       onClick={() => setOpen(false)}
                     >
                       <span className="course-ico quiz"><IconQuiz size={10} /></span>
-                      <span className="course-item-title">Check: {m.title}</span>
+                      <span className="course-item-title">Check</span>
                     </Link>
                   )}
                 </>
