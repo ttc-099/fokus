@@ -22,24 +22,28 @@ const read = (): Store => {
   }
 };
 
-const write = (store: Store) => {
+// false when the browser refuses the write (quota, private mode, blocked storage),
+// so the caller can say the copy was not saved instead of pretending it was
+const write = (store: Store): boolean => {
   try {
     localStorage.setItem(KEY, JSON.stringify(store));
-  } catch {
-    // storage full or blocked: offline save is best effort
+    return true;
+  } catch (err) {
+    console.warn("offline copy not written", err instanceof Error ? err.name : err);
+    return false;
   }
 };
 
 export const offline = {
-  save(roadmap: Roadmap) {
+  save(roadmap: Roadmap): boolean {
     const store = read();
     store[String(roadmap.id)] = { savedAt: Date.now(), roadmap };
-    write(store);
+    return write(store);
   },
-  remove(id: number) {
+  remove(id: number): boolean {
     const store = read();
     delete store[String(id)];
-    write(store);
+    return write(store);
   },
   has(id: number) {
     return String(id) in read();
@@ -50,15 +54,20 @@ export const offline = {
   list(): SavedRoadmap[] {
     return Object.values(read()).sort((a, b) => b.savedAt - a.savedAt);
   },
-  clearAll() {
-    write({});
+  clearAll(): boolean {
+    try {
+      localStorage.removeItem(KEY);
+      return true;
+    } catch {
+      return false;
+    }
   },
 };
 
 // a tiny formatter for the "saved" labels
 export const savedLabel = (ts: number) =>
-  new Date(ts).toLocaleString(undefined, {
-    month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+  new Date(ts).toLocaleString("en-GB", {
+    day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
   });
 
 // the last signed-in identity, so an offline launch does not look like a logout

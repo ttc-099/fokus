@@ -1,8 +1,10 @@
 // src/App.tsx
-// routes + auth gate: check the session once, then show the right pages
+// routes + auth gate: check the session once, then show the right pages.
+// a signed-out visitor who opens an app page is sent to the sign-in form
+// with a way back, so a shared or bookmarked link survives signing in.
 
-import { useEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -13,11 +15,20 @@ import Admin from "./pages/Admin";
 import Landing from "./pages/Landing";
 import { api, AuthContext, type User } from "./services/api";
 import { cachedUser } from "./services/offline";
-import "./index.css";
+import { safeNext, withNext } from "./services/next";
+
+const NotFound = () => (
+  <div className="page">
+    <h1 className="page-title">Not found</h1>
+    <p className="hint">There is no page at this address.</p>
+    <Link to="/" className="btn-secondary">Go to FOKUS</Link>
+  </div>
+);
 
 function App() {
   // undefined = still checking, null = signed out
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  const location = useLocation();
 
   useEffect(() => {
     api.me()
@@ -36,18 +47,30 @@ function App() {
     return <div className="boot-splash"><p className="loading">Loading...</p></div>;
   }
 
+  // an app page with nobody signed in: the sign-in form, then straight back here
+  const signIn = <Navigate to={`/login${withNext(location.pathname, location.search)}`} replace />;
+  // the admin console is for admins only; anyone else who opens it goes home
+  const adminOnly = (element: ReactNode) => {
+    if (!user) return signIn;
+    return user.isAdmin ? element : <Navigate to="/" replace />;
+  };
+
   return (
     <AuthContext.Provider value={{ user, setUser }}>
       <Routes>
-        <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
-        {/* signed out, the front door is the publicity landing page */}
-        <Route path="/" element={user ? <Layout /> : <Landing />}>
+        <Route path="/login" element={user ? <Navigate to={safeNext(new URLSearchParams(location.search).get("next"))} replace /> : <Login />} />
+        {/* signed out, the front door is the publicity landing page. an outlet, not the page
+            itself, so nested routes can still redirect a visitor to the form */}
+        <Route path="/" element={user ? <Layout /> : <Outlet />}>
           {/* admins are strictly admins: their home is the admin dashboard */}
-          <Route index element={user?.isAdmin ? <Admin /> : <Dashboard />} />
-          <Route path="roadmap/:id" element={user?.isAdmin ? <Navigate to="/admin" replace /> : <RoadmapView />} />
-          <Route path="admin/:tab?" element={<Admin />} />
-          <Route path="roadmap/:id/m/:index" element={user?.isAdmin ? <Navigate to="/admin" replace /> : <ModuleView />} />
-          <Route path="settings" element={<Settings />} />
+          <Route index element={user?.isAdmin ? <Admin /> : user ? <Dashboard /> : <Landing />} />
+          <Route path="roadmap/:id" element={user?.isAdmin ? <Navigate to="/admin" replace /> : user ? <RoadmapView /> : signIn} />
+          <Route path="roadmap/:id/m/:index" element={user?.isAdmin ? <Navigate to="/admin" replace /> : user ? <ModuleView /> : signIn} />
+          <Route path="settings" element={user ? <Settings /> : signIn} />
+          <Route path="admin/:tab?" element={adminOnly(<Admin />)} />
+        </Route>
+        <Route path="*" element={user ? <Layout /> : <NotFound />}>
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </AuthContext.Provider>

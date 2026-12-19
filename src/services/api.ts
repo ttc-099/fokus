@@ -135,7 +135,11 @@ export interface AdminStats {
   attention: { topic: string; owner: string; ageDays: number }[];
   slowest: { topic: string; ms: number; tokens: number }[];
   agentAverages: Record<string, number>;
-  config: { admins: string[]; sessionDays: number; authRateLimit: number; aiPerWindow: number };
+  config: {
+    admins: string[]; sessionDays: number;
+    authRateLimit: number; authWindowSeconds?: number;
+    aiPerWindow: number; aiWindowSeconds?: number;
+  };
   monthCost: number;
   dbInfo: { path: string; sizeKb: number; roadmaps: number };
   serverStarted: number;
@@ -174,6 +178,8 @@ export interface RoadmapSummary {
   total: number;
   done: number;
   next?: string | null;
+  // the index of the first module not done, so Resume can open it directly
+  nextIndex?: number | null;
 }
 
 export interface User {

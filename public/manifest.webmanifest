@@ -1,7 +1,7 @@
 {
   "name": "FOKUS",
   "short_name": "FOKUS",
-  "description": "Turn any topic into an eight-module learning path with a tutor guide, real videos and real courses.",
+  "description": "Turn any topic into a learning path sized to it, with a guide, real videos and real courses in every module.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
