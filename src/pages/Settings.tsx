@@ -4,26 +4,33 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, useAuth, type AdminStats, type RoadmapSummary } from "../services/api";
+import { offline } from "../services/offline";
+import { dayFirst, ago } from "../services/format";
 import { signOut } from "../services/session";
-
-const ago = (ts: number) => {
-  const s = Math.floor(Date.now() / 1000 - ts);
-  if (s < 3600) return `${Math.max(1, Math.floor(s / 60))}m`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h`;
-  return `${Math.floor(s / 86400)}d`;
-};
 
 const Settings = () => {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
   const [roadmaps, setRoadmaps] = useState<RoadmapSummary[] | null>(null);
   const [cleared, setCleared] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [dataError, setDataError] = useState("");
+  // instance facts are admin-only, so learners never ask for them (and never see a 403)
+  const isAdmin = !!user?.isAdmin;
   const [instance, setInstance] = useState<AdminStats | null>(null);
+  // where this copy of the app is actually served
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin + import.meta.env.BASE_URL), []);
 
   useEffect(() => {
+    if (isAdmin) return;
     api.listRoadmaps().then(setRoadmaps).catch(() => setRoadmaps([]));
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
     api.adminStats().then(setInstance).catch(() => setInstance(null));
-  }, []);
+  }, [isAdmin]);
 
   const doSignOut = async () => {
     await signOut(setUser);
@@ -31,53 +38,74 @@ const Settings = () => {
   };
 
   const clearAll = async () => {
-    if (!roadmaps || !confirm(`delete all ${roadmaps.length} roadmaps? this cannot be undone.`)) return;
+    if (!roadmaps || clearing || roadmaps.length === 0) return;
+    if (!confirm(`Delete all ${roadmaps.length} roadmaps? This cannot be undone.`)) return;
+    setClearing(true);
+    setDataError("");
+    let failed = 0;
     for (const r of roadmaps) {
-      await api.deleteRoadmap(r.id);
+      try {
+        await api.deleteRoadmap(r.id);
+        offline.remove(r.id);
+      } catch {
+        failed += 1;
+      }
     }
-    setRoadmaps([]);
-    setCleared(true);
+    // whatever the server still has is the truth; refetch instead of guessing
+    api.listRoadmaps().then(setRoadmaps).catch(() => setRoadmaps([]));
+    setCleared(failed === 0);
+    if (failed > 0) setDataError(`${failed} roadmap${failed === 1 ? "" : "s"} could not be deleted. Try again in a moment.`);
+    setClearing(false);
+    window.dispatchEvent(new Event("fokus:roadmap-updated"));
   };
+
+  const model = instance?.models?.[0]?.model ?? "the configured model";
 
   return (
     <div className="page">
       <h1 className="page-title">Settings</h1>
-      <p className="page-sub">Your account and saved data for this demo.</p>
 
       <div className="settings-stack">
-        {user?.isAdmin && (
+        {isAdmin && (
           <div className="setting-card">
             <h3>Instance</h3>
-            <p>Model: gpt-oss-20b via groq (free tier)</p>
-            <p>Storage: sqlite on the gateway · public at gateway-hermes.tail62f36e.ts.net/fokus</p>
-            <p>Backups: {instance?.dbInfo.path} ({instance?.dbInfo.sizeKb} KB, {instance?.dbInfo.roadmaps} roadmaps)</p>
+            <p>Model: {model} on Groq, free tier.</p>
+            <p>Storage: SQLite on the gateway, served at {origin}</p>
+            <p>Backups: {instance?.dbInfo.path ?? "..."} ({instance?.dbInfo.sizeKb ?? "..."} KB, {instance?.dbInfo.roadmaps ?? "..."} roadmaps)</p>
             <p>Server uptime: {instance ? ago(instance.serverStarted) : "..."}</p>
-            <p>Admins: {instance?.config.admins.join(", ") ?? "-"} · sessions {instance?.config.sessionDays ?? "-"} days · auth limit {instance?.config.authRateLimit ?? "-"}/hour · AI limit {instance?.config.aiPerWindow ?? "-"}/hour</p>
+            <p>
+              Admins: {instance?.config.admins.join(", ") ?? "-"}.
+              Sessions last {instance?.config.sessionDays ?? "-"} days.
+              Sign-in limit {instance?.config.authRateLimit ?? "-"} every {Math.round((instance?.config.authWindowSeconds ?? 3600) / 60)} minutes.
+              AI limit {instance?.config.aiPerWindow ?? "-"} every {Math.round((instance?.config.aiWindowSeconds ?? 600) / 60)} minutes.
+            </p>
           </div>
         )}
         <div className="setting-card">
           <h3>Account</h3>
           <p>
             Signed in as <strong>{user?.username}</strong>
-            {user && <> since {new Date(user.createdAt * 1000).toLocaleDateString()}</>}
+            {user && <> since {dayFirst(user.createdAt)}</>}
           </p>
           <div className="card-actions">
-            <button className="btn-secondary" onClick={doSignOut}>Sign out</button>
+            <button type="button" className="btn-secondary" onClick={doSignOut}>Sign out</button>
           </div>
         </div>
 
-        {!user?.isAdmin && (
+        {!isAdmin && (
         <div className="setting-card">
           <h3>Data</h3>
           <p>
             {roadmaps === null
               ? "Loading..."
               : `${roadmaps.length} roadmap${roadmaps.length === 1 ? "" : "s"} saved on the server. They survive refreshes and sign outs.`}
-            {cleared && " all cleared."}
+            {cleared && " All cleared."}
           </p>
+          {dataError && <p className="error-text" role="alert">{dataError}</p>}
           <div className="card-actions">
-            <button className="btn-danger" onClick={clearAll} disabled={!roadmaps || roadmaps.length === 0}>
-              Delete all roadmaps
+            <button type="button" className="btn-danger" onClick={clearAll}
+                    disabled={clearing || !roadmaps || roadmaps.length === 0}>
+              {clearing ? "Deleting..." : "Delete all roadmaps"}
             </button>
           </div>
         </div>
@@ -86,7 +114,9 @@ const Settings = () => {
         <div className="setting-card">
           <h3>About this demo</h3>
           <p>
-            Roadmaps come from gpt-oss-20b on groq's free tier with Wikipedia research. Videos are real YouTube results verified per module; course links open live searches on Coursera, Udemy, Khan Academy and freeCodeCamp. Accounts, sessions and roadmaps live in sqlite on the gateway.
+            Roadmaps come from a model on Groq's free tier with Wikipedia research. Videos are real YouTube results
+            checked per module, and course links open live searches on Coursera, Udemy, Khan Academy and freeCodeCamp.
+            Accounts, sessions and roadmaps live in SQLite on the gateway.
           </p>
         </div>
       </div>

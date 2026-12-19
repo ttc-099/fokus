@@ -6,7 +6,9 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, useAuth, type Roadmap } from "../services/api";
 import { offline, savedLabel } from "../services/offline";
-import { IconBack, IconBookmark, IconCheck, IconNext, IconTrash } from "../components/icons";
+import { dayFirst } from "../services/format";
+import { IconBack, IconBookmark, IconCheck, IconTrash } from "../components/icons";
+import { roadmapsChanged } from "../services/events";
 
 const RoadmapView = () => {
   const { user } = useAuth();
@@ -18,11 +20,14 @@ const RoadmapView = () => {
   const [traceOpen, setTraceOpen] = useState(false);
   const [offlineCopy, setOfflineCopy] = useState<{ savedAt: number } | null>(null);
   const [fromCache, setFromCache] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   // fetch the roadmap whenever the id in the url changes; fall back to a saved copy
   useEffect(() => {
     const rid = Number(id);
     setFromCache(false);
+    setActionError("");
     api.getRoadmap(rid)
       .then((r) => { setRoadmap(r); setMissing(false); })
       .catch(() => {
@@ -41,8 +46,13 @@ const RoadmapView = () => {
 
   const saveOffline = () => {
     if (!roadmap) return;
-    offline.save(roadmap);
-    setOfflineCopy({ savedAt: Date.now() });
+    // the browser can refuse the write (quota, private mode); say so instead of "Saved"
+    if (offline.save(roadmap)) {
+      setOfflineCopy({ savedAt: Date.now() });
+      setActionError("");
+    } else {
+      setActionError("This browser would not store the copy, so the roadmap is not saved for offline use.");
+    }
   };
 
   const removeOffline = () => {
@@ -53,16 +63,25 @@ const RoadmapView = () => {
   };
 
   const remove = async () => {
-    if (!roadmap || !confirm("Delete this roadmap?")) return;
-    await api.deleteRoadmap(roadmap.id);
-    navigate("/");
+    if (!roadmap || deleting || !confirm(`Delete the roadmap "${roadmap.topic}"? This cannot be undone.`)) return;
+    setDeleting(true);
+    try {
+      await api.deleteRoadmap(roadmap.id);
+      // the offline copy goes with it, so a deleted roadmap never reappears
+      offline.remove(roadmap.id);
+      roadmapsChanged();
+      navigate("/");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "The roadmap could not be deleted");
+      setDeleting(false);
+    }
   };
 
   if (missing) {
     return (
       <div className="page">
         <h1 className="page-title">Not found</h1>
-        <p className="page-sub">This roadmap does not exist (or is not yours).</p>
+        <p className="hint">This roadmap does not exist, or it is not yours.</p>
         <Link to="/" className="btn-secondary">Back to My roadmaps</Link>
       </div>
     );
@@ -72,10 +91,12 @@ const RoadmapView = () => {
     return <div className="page"><p className="loading">Loading...</p></div>;
   }
 
+  const total = roadmap.modules.length;
   const doneCount = roadmap.modules.filter((m) => m.done).length;
   // the first module not yet done is "up next"
   const nextIndex = roadmap.modules.findIndex((x) => !x.done);
-  const allDone = doneCount === roadmap.modules.length && roadmap.modules.length > 0;
+  const allDone = total > 0 && doneCount === total;
+  const percent = total ? Math.round((doneCount / total) * 100) : 0;
   // videos + course links collected across every module, once generated
   const resourceCount = roadmap.modules.reduce(
     (sum, m) => sum + (m.resources ? m.resources.videos.length + m.resources.links.length : 0), 0);
@@ -86,34 +107,35 @@ const RoadmapView = () => {
         <div className="roadmap-header-row">
           <Link to="/" className="btn-ghost"><IconBack size={17} /> My roadmaps</Link>
           <span className="roadmap-actions">
-            {offlineCopy ? (
-              <button className="btn-ghost action-icon" onClick={removeOffline} title="Remove the offline copy" aria-label="Remove the offline copy">
-                <IconBookmark size={16} /><span className="action-text">Saved</span>
-              </button>
-            ) : (
-              <button className="btn-ghost action-icon" onClick={saveOffline} title="Keep a copy of this roadmap on this device" aria-label="Save this roadmap offline">
-                <IconBookmark size={16} /><span className="action-text">Save offline</span>
-              </button>
-            )}
-            <button className="btn-danger-ghost action-icon" onClick={remove} title="Delete roadmap" aria-label="Delete this roadmap">
+            <button type="button" className={`btn-ghost action-icon ${offlineCopy ? "is-saved" : ""}`}
+                    onClick={offlineCopy ? removeOffline : saveOffline}
+                    aria-pressed={offlineCopy ? true : undefined}
+                    title={offlineCopy ? "Remove the offline copy" : "Keep a copy of this roadmap on this device"}
+                    aria-label={offlineCopy ? "Remove the offline copy" : "Save this roadmap offline"}>
+              <IconBookmark size={16} /><span className="action-text">{offlineCopy ? "Saved" : "Save offline"}</span>
+            </button>
+            <button type="button" className="btn-danger-ghost action-icon" onClick={remove} disabled={deleting}
+                    title="Delete roadmap" aria-label="Delete this roadmap">
               <IconTrash size={17} /><span className="action-text">Delete</span>
             </button>
           </span>
         </div>
+        {actionError && <p className="error-text" role="alert">{actionError}</p>}
         <div className="roadmap-heading">
           <h1>{roadmap.topic}</h1>
           <div className="roadmap-progress">
-            <div className="progress-bar">
-              <div className="progress-fill" style={{ width: `${(doneCount / roadmap.modules.length) * 100}%` }} />
+            <div className="progress-bar" role="progressbar" aria-label="Modules done"
+                 aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount}>
+              <div className="progress-fill" style={{ width: `${percent}%` }} />
             </div>
-            <span>{doneCount} of {roadmap.modules.length} done</span>
+            <span>{doneCount} of {total} done</span>
           </div>
         </div>
         <div className="roadmap-facts">
-          <span className="fact">Started {new Date(roadmap.createdAt * 1000).toLocaleDateString()}</span>
-          <span className="fact">{doneCount === roadmap.modules.length && roadmap.modules.length > 0
+          <span className="fact">Started {dayFirst(roadmap.createdAt)}</span>
+          <span className="fact">{allDone
             ? "All modules complete"
-            : nextIndex >= 0 ? `${roadmap.modules.length - doneCount} to go` : ""}</span>
+            : nextIndex >= 0 ? `${total - doneCount} to go` : ""}</span>
           <span className="fact">{resourceCount > 0
             ? `${resourceCount} resource${resourceCount === 1 ? "" : "s"} linked`
             : "Resources generate as you open modules"}</span>
@@ -125,11 +147,8 @@ const RoadmapView = () => {
           >
             {allDone
               ? "Review from module 1"
-              : `Continue with module ${nextIndex + 1} of ${roadmap.modules.length}`}
+              : `Continue with module ${nextIndex + 1} of ${total}`}
           </Link>
-          <span className="overview-cta-note">
-            {allDone ? "Every module is complete." : "Watch, read, check, then move on."}
-          </span>
         </div>
       </div>
 
@@ -146,8 +165,8 @@ const RoadmapView = () => {
             <span className="trace-toggle-title">Generation trace</span>
             <span className="trace-toggle-meta">
               {roadmap.traceTotals.calls} LLM call{roadmap.traceTotals.calls === 1 ? "" : "s"}
-              {" · "}{roadmap.traceTotals.tokens.toLocaleString()} tokens
-              {" · "}{roadmap.traceTotals.tps} tok/s
+              {", "}{roadmap.traceTotals.tokens.toLocaleString()} tokens
+              {", "}{roadmap.traceTotals.tps} tok/s
             </span>
             <span className="trace-caret" aria-hidden="true">{traceOpen ? "▾" : "▸"}</span>
           </button>
@@ -165,7 +184,7 @@ const RoadmapView = () => {
                       : a.calls.map((c, i) => (
                           <span key={i} className="trace-call">
                             {c.prompt_tokens.toLocaleString()} in + {c.completion_tokens.toLocaleString()} out
-                            {" · "}{c.tps} tok/s{" · "}{c.ms} ms
+                            {", "}{c.tps} tok/s{", "}{c.ms} ms
                           </span>
                         ))}
                   </span>
@@ -174,15 +193,17 @@ const RoadmapView = () => {
               <div className="trace-total">
                 <span>total</span>
                 <span>
-                  {roadmap.traceTotals.calls} call{roadmap.traceTotals.calls === 1 ? "" : "s"} · {roadmap.traceTotals.tokens.toLocaleString()} tokens
-                  {" · "}{roadmap.traceTotals.ms} ms · {roadmap.traceTotals.tps} tok/s
-                  {" · ≈ $" + roadmap.traceTotals.cost_usd.toFixed(4)}
+                  {roadmap.traceTotals.calls} call{roadmap.traceTotals.calls === 1 ? "" : "s"}
+                  {", "}{roadmap.traceTotals.tokens.toLocaleString()} tokens
+                  {", "}{roadmap.traceTotals.ms} ms
+                  {", "}{roadmap.traceTotals.tps} tok/s
+                  {", about "}${roadmap.traceTotals.cost_usd.toFixed(4)}
                 </span>
               </div>
               <p className="trace-note">
-                Pipeline: Researcher (Wikipedia) builds a source pack, Builder writes the modules for that topic,
-                Validator enforces the contract and rebuilds once if short. Costs use indicative
-                Groq pricing; the demo itself runs on the free tier.
+                The researcher builds a source pack from Wikipedia, the builder writes the modules for that topic, and
+                the validator enforces the contract and rebuilds once if short. Costs use indicative Groq pricing, while
+                the demo itself runs on the free tier.
               </p>
             </div>
           )}
@@ -190,9 +211,9 @@ const RoadmapView = () => {
       )}
 
       {fromCache && (
-        <p className="offline-banner">
+        <p className="offline-banner" role="status">
           Offline copy from {offlineCopy ? savedLabel(offlineCopy.savedAt) : "this device"}.
-          Videos, quizzes and new modules need a connection.
+          Videos, checks and new guides need a connection.
         </p>
       )}
 
@@ -217,7 +238,6 @@ const RoadmapView = () => {
               </span>
               <span className="cell-desc">{m.content}</span>
             </span>
-            <IconNext className="row-open" size={17} />
           </Link>
         ))}
       </div>

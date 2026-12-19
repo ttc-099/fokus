@@ -1,221 +1,197 @@
 // src/pages/Admin.tsx
 // admin dashboard: instance-wide stats on users, roadmaps and llm usage.
-// admin-only route; everyone else bounces to the dashboard.
+// admin-only route (App.tsx sends everyone else away); each section carries
+// its own error and retry, so one failing call never blanks the whole page.
 
 import { Fragment, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import { api, useAuth, type AdminRoadmapRow, type AdminStats, type AdminUser } from "../services/api";
-
-const ago = (ts: number | null) => {
-  if (!ts) return "-";
-  const s = Math.floor(Date.now() / 1000 - ts);
-  if (s < 3600) return `${Math.max(1, Math.floor(s / 60))}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return `${Math.floor(s / 86400)}d ago`;
-};
+import { ago, csvCell, dayFirst } from "../services/format";
 
 const hues = ["#2563eb", "#059669", "#b45309", "#7c3aed", "#0e7490", "#be123c"];
 const chipBg = (name: string) => hues[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % hues.length];
 
+const TABS = ["overview", "usage", "users", "content"] as const;
+type Tab = (typeof TABS)[number];
+
+// a strip of bars, one per day. the tallest bar sets the scale
+const Chart = ({ title, days, format }: {
+  title: string; days: { day: string; count: number }[]; format: (n: number) => string;
+}) => {
+  const peak = Math.max(1, ...days.map((d) => d.count));
+  const first = days[0]?.day;
+  const last = days[days.length - 1]?.day;
+  return (
+    <section className="setting-card" aria-label={title}>
+      <h3>{title}</h3>
+      {days.length === 0 ? (
+        <p className="side-empty">Nothing recorded yet.</p>
+      ) : (
+        <>
+          <div className="admin-chart" role="img"
+               aria-label={`${title}, ${first} to ${last}, peak ${format(peak)}`}>
+            {days.map((d) => (
+              <div key={d.day} className="admin-bar-col" aria-hidden="true"
+                   title={`${d.day}: ${format(d.count)}`}>
+                <span className="admin-bar-count">{d.count > 0 ? format(d.count) : ""}</span>
+                <span className="admin-bar-track"><span className="admin-bar" style={{ height: `${(d.count / peak) * 100}%` }} /></span>
+              </div>
+            ))}
+          </div>
+          <div className="admin-chart-dates" aria-hidden="true"><span>{first?.slice(5)}</span><span>{last?.slice(5)}</span></div>
+        </>
+      )}
+    </section>
+  );
+};
+
+// a label and its value, one row each: the figure is stated once, not again in tiles
+const Facts = ({ rows }: { rows: [string, string][] }) => (
+  <table className="admin-table admin-kv">
+    <tbody>
+      {rows.map(([label, value]) => (
+        <tr key={label}><th scope="row">{label}</th><td className="num">{value}</td></tr>
+      ))}
+    </tbody>
+  </table>
+);
+
+const SectionError = ({ onRetry }: { onRetry: () => void }) => (
+  <div className="content-error" role="alert">
+    <p>This section could not load. Try again in a moment.</p>
+    <button type="button" className="btn-secondary" onClick={onRetry}>Retry</button>
+  </div>
+);
+
 const Admin = () => {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [statsError, setStatsError] = useState(false);
   const [users, setUsers] = useState<AdminUser[] | null>(null);
+  const [usersError, setUsersError] = useState(false);
   const [content, setContent] = useState<AdminRoadmapRow[] | null>(null);
+  const [contentError, setContentError] = useState(false);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"new" | "progress" | "owner">("new");
   const [openUser, setOpenUser] = useState<string | null>(null);
   const userDays = (u: { username: string }) => users?.find((x) => x.username === u.username)?.days ?? {};
-  const [error, setError] = useState(false);
-  const tab = useParams().tab ?? "overview";
-  useEffect(() => {
-    if (tab === "users" && !users) api.adminUsers().then(setUsers).catch(() => setError(true));
-    if ((tab === "content" || tab === "users") && !content) api.adminRoadmaps().then(setContent).catch(() => setError(true));
-  }, [tab, users, content]);
 
-  useEffect(() => {
-    if (user && !user.isAdmin) navigate("/", { replace: true });
-  }, [user, navigate]);
+  const rawTab = useParams().tab ?? "overview";
+  const known = (TABS as readonly string[]).includes(rawTab);
+  const tab: Tab = known ? (rawTab as Tab) : "overview";
 
-  useEffect(() => {
-    api.adminStats().then(setStats).catch(() => setError(true));
-  }, []);
+  const loadStats = () => {
+    setStatsError(false);
+    api.adminStats().then(setStats).catch(() => setStatsError(true));
+  };
+  const loadUsers = () => {
+    setUsersError(false);
+    api.adminUsers().then(setUsers).catch(() => setUsersError(true));
+  };
+  const loadContent = () => {
+    setContentError(false);
+    api.adminRoadmaps().then(setContent).catch(() => setContentError(true));
+  };
 
+  // each tab loads only what it needs; the overview's numbers sit behind the usage tab too
+  useEffect(() => {
+    if ((tab === "overview" || tab === "usage") && !stats && !statsError) loadStats();
+    if (tab === "users" && !users && !usersError) loadUsers();
+    if ((tab === "content" || tab === "users") && !content && !contentError) loadContent();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
+  // a url the console does not know goes to the overview instead of a blank page
+  if (!known) return <Navigate to="/admin" replace />;
   if (!user?.isAdmin) return null;
 
-  if (error) {
-    return (
-      <div className="page">
-        <h1 className="page-title">Admin</h1>
-        <p className="page-sub">Could not load stats. Try again in a moment.</p>
-      </div>
-    );
-  }
-
-  if (!stats) {
-    return <div className="page"><p className="loading">Loading...</p></div>;
-  }
-
-  // tallest bar drives the chart scale, 1 as the floor
-  const peak = Math.max(1, ...stats.series.map((d) => d.roadmaps));
   let filtered = (content ?? []).filter((r) =>
     !query || r.topic.toLowerCase().includes(query.toLowerCase())
     || r.owner.toLowerCase().includes(query.toLowerCase()));
   if (sort === "progress") filtered = [...filtered].sort((a, b) => b.done - a.done);
   else if (sort === "owner") filtered = [...filtered].sort((a, b) => a.owner.localeCompare(b.owner));
-  const tokPeak = Math.max(1, ...(stats?.tokenSeries ?? []).map((d) => d.tokens));
+
+  const exportCsv = () => {
+    const rows = [["Topic", "Owner", "Done", "Total", "Created", "Gen seconds", "Tokens"],
+      ...filtered.map((r) => [r.topic, r.owner, String(r.done), String(r.total),
+        new Date(r.created * 1000).toISOString().slice(0, 10),
+        r.genMs ? (r.genMs / 1000).toFixed(1) : "-", r.tokens ? String(r.tokens) : "-"])];
+    const csv = rows.map((x) => x.map(csvCell).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "fokus-content.csv"; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const title = tab === "overview" ? "Overview" : tab === "usage" ? "Usage & cost" : tab === "users" ? "Users" : "Content";
 
   return (
     <div className="page">
-      <div className="page-head">
-        <h1 className="page-title">
-          {tab === "overview" ? "Overview" : tab === "usage" ? "Usage & cost"
-            : tab === "users" ? "Users" : "Content"}
-        </h1>
-        <p className="page-sub">
-          {tab === "overview" ? "Instance-wide stats across FOKUS."
-            : tab === "usage" ? "Model usage from stored generation traces. The demo runs on groq's free tier; costs are indicative."
-            : tab === "users" ? "Every account on this instance. Read-only."
-            : "Every roadmap generated on this instance."}
-        </p>
-      </div>
+      <h1 className="page-title">{title}</h1>
 
-      {tab === "overview" && stats && (
-      <>
-      <p className="admin-hero">
-        <strong>{stats.roadmaps}</strong> roadmaps · <strong>{stats.users}</strong> learners
-        {stats.newUsersWeek > 0 && <> · <strong>{stats.newUsersWeek}</strong> new this week</>}
-        {stats.lastCreated && <> · last created {ago(stats.lastCreated)}</>}
-      </p>
-      <p className="admin-health">
-        Avg generation {Math.round(stats.avgGenMs / 100) / 10}s per roadmap · gate rejected {stats.gateRejections} nonsense topics · db {stats.dbInfo.sizeKb} KB
-      </p>
-
-      <div className="admin-stats" role="list" aria-label="Instance stats">
-        <div className="admin-stat" role="listitem">
-          <span className="admin-stat-n">{stats.users}</span>
-          <span className="admin-stat-l">users{stats.newUsersWeek > 0 ? ` (+${stats.newUsersWeek} this week)` : ""}</span>
-        </div>
-        <div className="admin-stat" role="listitem">
-          <span className="admin-stat-n">{stats.roadmaps}</span>
-          <span className="admin-stat-l">roadmaps generated</span>
-        </div>
-        <div className="admin-stat" role="listitem">
-          <span className="admin-stat-n">{stats.modulesDone}</span>
-          <span className="admin-stat-l">modules completed of {stats.modules} · {stats.completionRate}%</span>
-        </div>
-        <div className="admin-stat" role="listitem">
-          <span className="admin-stat-n">{stats.activeWeek}</span>
-          <span className="admin-stat-l">active learners this week</span>
-        </div>
-        <div className="admin-stat" role="listitem">
-          <span className="admin-stat-n">{stats.gateRejections}</span>
-          <span className="admin-stat-l">nonsense topics rejected</span>
-        </div>
-        <div className="admin-stat" role="listitem">
-          <span className="admin-stat-n">{stats.llm.tokens.toLocaleString()}</span>
-          <span className="admin-stat-l">tokens used</span>
-        </div>
-        <div className="admin-stat" role="listitem">
-          <span className="admin-stat-n">${stats.llm.costUsd.toFixed(4)}</span>
-          <span className="admin-stat-l">estimated spend</span>
-        </div>
-      </div>
-
-      {tab === "overview" && stats && (
-      <section className="setting-card" aria-label="Roadmaps per day">
-        <h3>Roadmaps per day</h3>
-        <div className="admin-chart">
-          {stats.series.map((d) => (
-            <div key={d.day} className="admin-bar-col"
-                 title={`${d.day}: ${d.roadmaps} roadmap${d.roadmaps === 1 ? "" : "s"}`}>
-              <span className="admin-bar-count">{d.roadmaps > 0 ? d.roadmaps : ""}</span>
-              <span className="admin-bar-track"><span className="admin-bar" style={{ height: `${(d.roadmaps / peak) * 100}%` }} /></span>
-            </div>
-          ))}
-        </div>
-        <div className="admin-chart-dates" aria-hidden="true"><span>{stats.series[0].day.slice(5)}</span><span>{stats.series[stats.series.length - 1].day.slice(5)}</span></div>
-        <p className="admin-chart-sub">Roadmaps generated, last 14 days</p>
-      </section>
-      )}
-      </>
-      )}
-
-      {tab === "usage" && stats && (
-        <>
-          <div className="admin-stats" role="list" aria-label="Usage stats">
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">{stats.llm.calls}</span>
-              <span className="admin-stat-l">LLM calls</span>
-            </div>
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">{stats.llm.tokens.toLocaleString()}</span>
-              <span className="admin-stat-l">tokens</span>
-            </div>
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">{stats.llm.tps}</span>
-              <span className="admin-stat-l">tok/s average</span>
-            </div>
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">${stats.llm.costUsd.toFixed(4)}</span>
-              <span className="admin-stat-l">estimated spend</span>
-            </div>
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">{stats.gateRejections}</span>
-              <span className="admin-stat-l">nonsense topics rejected</span>
-            </div>
-          </div>
-          <section className="setting-card" aria-label="Usage trend">
-            <h3>Roadmaps per day</h3>
-            <div className="admin-chart">
-              {stats.series.map((d) => (
-                <div key={d.day} className="admin-bar-col"
-                     title={`${d.day}: ${d.roadmaps} roadmap${d.roadmaps === 1 ? "" : "s"}`}>
-                  <span className="admin-bar-count">{d.roadmaps > 0 ? d.roadmaps : ""}</span>
-                  <span className="admin-bar-track">
-                    <span className="admin-bar" style={{ height: `${(d.roadmaps / peak) * 100}%` }} />
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="admin-chart-dates" aria-hidden="true">
-              <span>{stats.series[0].day.slice(5)}</span>
-              <span>{stats.series[stats.series.length - 1].day.slice(5)}</span>
-            </div>
-            <p className="admin-chart-sub">Generation volume, last 14 days</p>
+      {(tab === "overview" || tab === "usage") && (
+        statsError ? <SectionError onRetry={loadStats} />
+        : !stats ? <p className="loading">Loading...</p>
+        : tab === "overview" ? (
+          <>
+          <section className="setting-card" aria-label="Instance stats">
+            <Facts rows={[
+              ["Learners", `${stats.users}${stats.newUsersWeek > 0 ? ` (${stats.newUsersWeek} new this week)` : ""}`],
+              ["Active learners this week", String(stats.activeWeek)],
+              ["Roadmaps generated", stats.lastCreated ? `${stats.roadmaps} (last ${ago(stats.lastCreated)})` : String(stats.roadmaps)],
+              ["Modules completed", `${stats.modulesDone} of ${stats.modules} (${stats.completionRate}%)`],
+              ["Average generation", `${Math.round(stats.avgGenMs / 100) / 10}s per roadmap`],
+              ["Nonsense topics rejected", String(stats.gateRejections)],
+              ["Tokens used", stats.llm.tokens.toLocaleString()],
+              ["Estimated spend", `$${stats.llm.costUsd.toFixed(4)}`],
+              ["Database", `${stats.dbInfo.sizeKb} KB, ${stats.dbInfo.roadmaps} roadmaps`],
+            ]} />
           </section>
-          <section className="setting-card" aria-label="Tokens per day">
-            <h3>Tokens per day</h3>
-            <div className="admin-chart">
-              {stats.tokenSeries.map((d) => (
-                <div key={d.day} className="admin-bar-col" title={`${d.day}: ${d.tokens.toLocaleString()} tokens`}>
-                  <span className="admin-bar-count">{d.tokens > 0 ? (d.tokens > 999 ? `${Math.round(d.tokens / 100) / 10}k` : d.tokens) : ""}</span>
-                  <span className="admin-bar-track">
-                    <span className="admin-bar" style={{ height: `${(d.tokens / tokPeak) * 100}%` }} />
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="admin-chart-dates" aria-hidden="true">
-              <span>{stats.tokenSeries[0]?.day.slice(5)}</span>
-              <span>{stats.tokenSeries[stats.tokenSeries.length - 1]?.day.slice(5)}</span>
-            </div>
-            <p className="admin-chart-sub">
-              {stats.llm.costUsd > 0
-                ? `If this pace keeps up: ≈ $${stats.monthCost.toFixed(2)} a month`
-                : "Tokens are still on groq's free tier, so spend stays at zero."}
-            </p>
+          <Chart title="Roadmaps per day" days={stats.series.map((d) => ({ day: d.day, count: d.roadmaps }))}
+                 format={(n) => `${n} roadmap${n === 1 ? "" : "s"}`} />
+          <section className="setting-card" aria-label="Recent roadmaps">
+            <h3>Recent roadmaps</h3>
+            {stats.recent.length === 0 ? (
+              <p className="side-empty">Nothing generated yet.</p>
+            ) : (
+              <ul className="admin-recent">
+                {stats.recent.map((r, i) => (
+                  <li key={i}>
+                    <span className="admin-owner-chip" aria-hidden="true">{r.owner.slice(0, 2).toUpperCase()}</span>
+                    <span className="admin-recent-topic">{r.topic}</span>
+                    <span className="admin-recent-owner">by {r.owner}</span>
+                    <span className="admin-recent-progress">{r.done}/{r.total} done</span>
+                    <span className="admin-recent-age">{dayFirst(r.created)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
+          </>
+        ) : (
+          <>
+          <section className="setting-card" aria-label="Usage stats">
+            <Facts rows={[
+              ["LLM calls", stats.llm.calls.toLocaleString()],
+              ["Tokens", stats.llm.tokens.toLocaleString()],
+              ["Average speed", `${stats.llm.tps} tok/s`],
+              ["Estimated spend", `$${stats.llm.costUsd.toFixed(4)}`],
+              ["Projected monthly spend", stats.llm.costUsd > 0
+                ? `$${stats.monthCost.toFixed(2)} at this pace`
+                : "Still on Groq's free tier, so spend stays at zero."],
+            ]} />
+          </section>
+          <Chart title="Tokens per day" days={stats.tokenSeries.map((d) => ({ day: d.day, count: d.tokens }))}
+                 format={(n) => (n > 999 ? `${Math.round(n / 100) / 10}k` : String(n))} />
           <section className="setting-card" aria-label="Models">
             <h3>Models</h3>
             <table className="admin-table admin-db">
-              <thead><tr><th>Model</th><th>Calls</th><th>Tokens</th><th>Tok/s</th><th>Est cost</th></tr></thead>
+              <thead><tr><th>Model</th><th className="num">Calls</th><th className="num">Tokens</th><th className="num">Tok/s</th><th className="num">Est cost</th></tr></thead>
               <tbody>
                 {stats.models.map((m) => (
                   <tr key={m.model}>
-                    <td>{m.model}</td><td>{m.calls}</td>
-                    <td>{m.tokens.toLocaleString()}</td><td>{m.tps}</td><td>${m.costUsd.toFixed(4)}</td>
+                    <td>{m.model}</td><td className="num">{m.calls}</td>
+                    <td className="num">{m.tokens.toLocaleString()}</td><td className="num">{m.tps}</td><td className="num">${m.costUsd.toFixed(4)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -225,10 +201,10 @@ const Admin = () => {
             <section className="setting-card" aria-label="Agent averages">
               <h3>Agent averages</h3>
               <table className="admin-table">
-                <thead><tr><th>Agent</th><th>Avg wall time</th></tr></thead>
+                <thead><tr><th>Agent</th><th className="num">Avg wall time</th></tr></thead>
                 <tbody>
                   {Object.entries(stats.agentAverages).map(([a, ms]) => (
-                    <tr key={a}><td>{a}</td><td>{ms} ms</td></tr>
+                    <tr key={a}><td>{a}</td><td className="num">{ms} ms</td></tr>
                   ))}
                 </tbody>
               </table>
@@ -237,96 +213,80 @@ const Admin = () => {
               <h3>Slowest generations</h3>
               {stats.slowest.length === 0 ? <p className="side-empty">No traced generations yet.</p> : (
                 <table className="admin-table">
-                  <thead><tr><th>Topic</th><th>Time</th><th>Tokens</th></tr></thead>
+                  <thead><tr><th>Topic</th><th className="num">Time</th><th className="num">Tokens</th></tr></thead>
                   <tbody>
                     {stats.slowest.map((x, i) => (
-                      <tr key={i}><td>{x.topic}</td><td>{(x.ms / 1000).toFixed(1)}s</td><td>{x.tokens.toLocaleString()}</td></tr>
+                      <tr key={i}><td>{x.topic}</td><td className="num">{(x.ms / 1000).toFixed(1)}s</td><td className="num">{x.tokens.toLocaleString()}</td></tr>
                     ))}
                   </tbody>
                 </table>
               )}
             </section>
           </div>
-        </>
+          </>
+        )
       )}
 
       {tab === "users" && (
-        <>
-        {users && users.length > 0 && (
-          <div className="admin-stats" role="list" aria-label="User stats">
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">{users.length}</span>
-              <span className="admin-stat-l">accounts</span>
-            </div>
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">
-                {users.filter((u) => u.lastActive && Date.now() / 1000 - u.lastActive < 86400).length}
-              </span>
-              <span className="admin-stat-l">active today</span>
-            </div>
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">
-                {users.filter((u) => u.lastActive && Date.now() / 1000 - u.lastActive > 7 * 86400).length}
-              </span>
-              <span className="admin-stat-l">quiet over a week</span>
-            </div>
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">
-                {users.reduce((a, u) => a + u.roadmaps, 0)}
-              </span>
-              <span className="admin-stat-l">roadmaps across accounts</span>
-            </div>
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">
-                {(users.reduce((a, u) => a + u.roadmaps, 0) / Math.max(1, users.length)).toFixed(1)}
-              </span>
-              <span className="admin-stat-l">roadmaps per learner</span>
-            </div>
-          </div>
-        )}
         <section className="setting-card" aria-label="All users">
-          {users === null ? <p className="loading">Loading...</p> : users.length === 0 ? (
+          {usersError ? <SectionError onRetry={loadUsers} />
+            : users === null ? <p className="loading">Loading...</p>
+            : users.length === 0 ? (
             <p className="side-empty">No accounts yet.</p>
           ) : (
             <table className="admin-table admin-db">
               <thead>
-                <tr><th>Username</th><th>Roadmaps</th><th>Modules done</th><th>Latest topic</th><th>Last active</th></tr>
+                <tr><th>Username</th><th className="num">Roadmaps</th><th className="num">Modules done</th><th>Latest topic</th><th>Last active</th></tr>
               </thead>
               <tbody>
                 {users.map((u) => {
                   const fresh = Date.now() / 1000 - u.joined < 7 * 86400;
                   const today = u.lastActive && Date.now() / 1000 - u.lastActive < 86400;
                   const quiet = u.lastActive && Date.now() / 1000 - u.lastActive > 7 * 86400;
+                  const open = openUser === u.username;
+                  const detailId = `user-detail-${u.username}`;
+                  const toggle = () => setOpenUser(open ? null : u.username);
                   return (
                   <Fragment key={u.username}>
-                  <tr className="admin-user-row" onClick={() => setOpenUser(openUser === u.username ? null : u.username)}>
+                  {/* the whole row toggles for a mouse, the button does it for a keyboard */}
+                  <tr className="admin-user-row" onClick={toggle}>
                     <td>
-                      <span className="admin-owner-chip" style={{ background: chipBg(u.username), color: "#fff" }} aria-hidden="true">
-                        {u.username.slice(0, 2).toUpperCase()}
-                      </span>{" "}
-                      {u.username}
+                      <button type="button" className="admin-user-toggle" aria-expanded={open} aria-controls={detailId}
+                              onClick={(e) => { e.stopPropagation(); toggle(); }}>
+                        <span className="admin-owner-chip" style={{ background: chipBg(u.username), color: "#fff" }} aria-hidden="true">
+                          {u.username.slice(0, 2).toUpperCase()}
+                        </span>
+                        <span>{u.username}</span>
+                        <span className="trace-caret" aria-hidden="true">{open ? "▾" : "▸"}</span>
+                      </button>
                       {fresh && <span className="row-chip">New</span>}
                       {today && <span className="row-chip ok">Active today</span>}
                       {quiet && <span className="row-chip warn">Quiet</span>}
                     </td>
-                    <td>{u.roadmaps}</td>
-                    <td>{u.done}</td>
+                    <td className="num">{u.roadmaps}</td>
+                    <td className="num">{u.done}</td>
                     <td>{u.lastTopic ?? "-"}</td>
                     <td>{ago(u.lastActive)}</td>
                   </tr>
-                  {openUser === u.username && (
-                    <tr className="admin-user-detail"><td colSpan={5}>
-                      <div className="cal-grid admin-user-cal">
-                        {Array.from({ length: 35 }, (_, i) => {
-                          const d = new Date();
-                          d.setDate(d.getDate() - (34 - i));
-                          const key = d.toISOString().slice(0, 10);
-                          const n = userDays(u)[key] ?? 0;
-                          return <span key={key} title={`${key}: ${n} done`}
-                                       className={`cal-day lvl${Math.min(n, 3)} ${key === new Date().toISOString().slice(0, 10) ? "today" : ""}`} />;
-                        })}
-                      </div>
-                      <p className="admin-chart-sub">Their roadmaps: {(content ?? []).filter((r) => r.owner === u.username).map((r) => `${r.topic} (${r.done}/${r.total})`).join(" · ") || "None"}</p>
+                  {open && (
+                    <tr className="admin-user-detail" id={detailId}><td colSpan={5}>
+                      {contentError ? <SectionError onRetry={loadContent} /> : content === null ? <p className="loading">Loading...</p> : (
+                        <>
+                        <div className="cal-grid admin-user-cal" role="img" aria-label="Modules finished per day, last five weeks">
+                          {Array.from({ length: 35 }, (_, i) => {
+                            const d = new Date();
+                            d.setDate(d.getDate() - (34 - i));
+                            const key = d.toISOString().slice(0, 10);
+                            const n = userDays(u)[key] ?? 0;
+                            return <span key={key} title={`${key}: ${n} done`}
+                                         className={`cal-day lvl${Math.min(n, 3)} ${key === new Date().toISOString().slice(0, 10) ? "today" : ""}`} />;
+                          })}
+                        </div>
+                        <p className="admin-user-roadmaps">
+                          Their roadmaps: {(content ?? []).filter((r) => r.owner === u.username).map((r) => `${r.topic} (${r.done}/${r.total})`).join(", ") || "None"}
+                        </p>
+                        </>
+                      )}
                     </td></tr>
                   )}
                   </Fragment>
@@ -336,35 +296,9 @@ const Admin = () => {
             </table>
           )}
         </section>
-        </>
       )}
 
       {tab === "content" && (
-        <>
-        {content && content.length > 0 && (
-          <div className="admin-stats" role="list" aria-label="Content stats">
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">{content.length}</span>
-              <span className="admin-stat-l">roadmaps</span>
-            </div>
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">{content.reduce((a, r) => a + r.total, 0)}</span>
-              <span className="admin-stat-l">modules generated</span>
-            </div>
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">{Math.round(100 * content.reduce((a, r) => a + r.done, 0) / Math.max(1, content.reduce((a, r) => a + r.total, 0)))}%</span>
-              <span className="admin-stat-l">modules completed</span>
-            </div>
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">{content.filter((r) => r.hasResources).length}</span>
-              <span className="admin-stat-l">with videos &amp; courses</span>
-            </div>
-            <div className="admin-stat" role="listitem">
-              <span className="admin-stat-n">{content.filter((r) => r.done === 0).length}</span>
-              <span className="admin-stat-l">never started</span>
-            </div>
-          </div>
-        )}
         <section className="setting-card" aria-label="All roadmaps">
           <div className="admin-toolbar">
             <input
@@ -380,24 +314,16 @@ const Admin = () => {
               <option value="progress">Most progressed</option>
               <option value="owner">By owner</option>
             </select>
-            <button className="btn-secondary" onClick={() => {
-              const rows = [["Topic", "Owner", "Done", "Total", "Created", "Gen seconds", "Tokens"],
-                ...filtered.map((r) => [r.topic, r.owner, String(r.done), String(r.total),
-                  new Date(r.created * 1000).toISOString().slice(0, 10),
-                  r.genMs ? (r.genMs / 1000).toFixed(1) : "-", r.tokens ? String(r.tokens) : "-"])];
-              const csv = rows.map((x) => x.map((c) => `"${c}"`).join(",")).join("\n");
-              const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-              const a = document.createElement("a");
-              a.href = url; a.download = "fokus-content.csv"; a.click();
-              URL.revokeObjectURL(url);
-            }}>Export CSV</button>
+            <button type="button" className="btn-secondary" onClick={exportCsv}>Export CSV</button>
           </div>
-          {content === null ? <p className="loading">Loading...</p> : filtered.length === 0 ? (
+          {contentError ? <SectionError onRetry={loadContent} />
+            : content === null ? <p className="loading">Loading...</p>
+            : filtered.length === 0 ? (
             <p className="side-empty">No roadmaps match.</p>
           ) : (
             <table className="admin-table admin-db">
               <thead>
-                <tr><th>Topic</th><th>Owner</th><th>Progress</th><th>Videos</th><th>Tokens</th><th>Gen time</th><th>Created</th></tr>
+                <tr><th>Topic</th><th>Owner</th><th>Progress</th><th>Videos</th><th className="num">Tokens</th><th className="num">Gen time</th><th>Created</th></tr>
               </thead>
               <tbody>
                 {filtered.map((r) => (
@@ -405,44 +331,22 @@ const Admin = () => {
                     <td>{r.topic}</td>
                     <td>{r.owner}</td>
                     <td>
-                      <span className="seg-bar admin-seg" aria-label={`${r.done} of ${r.total} done`}>
+                      <span className="seg-bar admin-seg" role="img" aria-label={`${r.done} of ${r.total} done`}>
                         {Array.from({ length: r.total }, (_, k) => (
                           <span key={k} className={`seg ${k < r.done ? "on" : ""}`} />
                         ))}
                       </span>
                     </td>
                     <td>{r.hasResources ? "Yes" : "No"}</td>
-                    <td>{r.tokens != null ? r.tokens.toLocaleString() : "-"}</td>
-                    <td>{r.genMs ? `${(r.genMs / 1000).toFixed(1)}s` : "-"}</td>
-                    <td>{new Date(r.created * 1000).toLocaleDateString()}</td>
+                    <td className="num">{r.tokens != null ? r.tokens.toLocaleString() : "-"}</td>
+                    <td className="num">{r.genMs ? `${(r.genMs / 1000).toFixed(1)}s` : "-"}</td>
+                    <td>{dayFirst(r.created)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
-          </section>
-        </>
-      )}
-
-      {tab === "overview" && stats && (
-      <section className="setting-card" aria-label="Recent roadmaps">
-        <h3>Recent roadmaps</h3>
-        {stats.recent.length === 0 ? (
-          <p className="side-empty">Nothing generated yet.</p>
-        ) : (
-          <ul className="admin-recent">
-            {stats.recent.map((r, i) => (
-              <li key={i}>
-                <span className="admin-owner-chip" aria-hidden="true">{r.owner.slice(0, 2).toUpperCase()}</span>
-                <span className="admin-recent-topic">{r.topic}</span>
-                <span className="admin-recent-owner">by {r.owner}</span>
-                <span className="admin-recent-progress">{r.done}/{r.total} done</span>
-                <span className="admin-recent-age">{new Date(r.created * 1000).toLocaleDateString()}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        </section>
       )}
     </div>
   );

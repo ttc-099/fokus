@@ -79,28 +79,27 @@ const PathDemo = () => {
   const checked = reduced ? demo.done : Math.max(0, Math.min(demo.done, local - CHECK_AT));
 
   return (
-    <div className="lp-demo" aria-label="A path building itself, module by module">
-      <div className="lp-demo-head">
-        <span className="lp-demo-input" aria-hidden="true">
-          {demo.topic}
-        </span>
-        <span className="lp-demo-go" aria-hidden="true">New roadmap</span>
+    <div className="lp-demo" role="img" aria-label={`A path building itself, module by module. Topic ${demo.topic}, ${checked} of ${total} modules done.`}>
+      <div className="lp-demo-head" aria-hidden="true">
+        <span className="lp-demo-input">{demo.topic}</span>
+        <span className="lp-demo-go">New roadmap</span>
       </div>
-      <div className="lp-demo-rail">
+      <div className="lp-demo-rail" aria-hidden="true">
         {demo.modules.map((title, i) => (
           <div
             key={`${demo.topic}-${i}`}
-            className={`lp-cell ${i < shown ? "in" : ""} ${i < checked ? "done" : ""} cell-lp-${(i % 8) + 1}`}
+            className={`lp-cell ${i < shown ? "in" : ""} ${i < checked ? "done" : ""}`}
             style={{ transitionDelay: `${i * 20}ms` }}
           >
-            <span className="lp-cell-step">
+            {/* the hue sits on the numbered step, so the module name stays dark ink on white */}
+            <span className={`lp-cell-step cell-lp-${(i % 8) + 1}`}>
               {i < checked ? "✓" : String(i + 1).padStart(2, "0")}
             </span>
             <span className="lp-cell-name">{title}</span>
           </div>
         ))}
       </div>
-      <p className="lp-demo-status" aria-live="off">
+      <p className="lp-demo-status" aria-hidden="true">
         {shown < total
           ? "Building your path, one module at a time"
           : checked > 0
@@ -114,7 +113,7 @@ const PathDemo = () => {
 const Landing = () => (
   <div className="lp">
     <OfflineNotice />
-    <nav className="lp-nav">
+    <nav className="lp-nav" aria-label="Landing">
       <span className="lp-wordmark"><span className="lp-f">F</span><span className="lp-name">FOKUS</span></span>
       <span className="lp-nav-links">
         <Link className="lp-btn lp-btn-ghost" to="/login">Sign in</Link>
@@ -124,15 +123,10 @@ const Landing = () => (
 
     <header className="lp-hero">
       <div className="lp-hero-inner">
-        <div className="lp-strip" aria-hidden="true">
-          {Array.from({ length: 8 }, (_, i) => (
-            <span key={i} className={`lp-strip-cell cell-lp-${i + 1}`} style={{ animationDelay: `${i * 70}ms` }} />
-          ))}
-        </div>
         <h1 className="lp-h1">Type any topic.<br />Get a learning path made for you.</h1>
         <p className="lp-sub">
-          FOKUS builds a dynamic module-by-module path for whatever you want to learn,
-          with a tutor-written guide, real videos, and real courses in every step.
+          FOKUS builds a module-by-module path for whatever you want to learn,
+          with a guide, real videos and real courses in every step.
         </p>
         <div className="lp-ctas">
           <Link className="lp-btn lp-btn-primary" to="/login?tab=register">Create account</Link>
@@ -140,67 +134,31 @@ const Landing = () => (
         </div>
       </div>
       <div className="lp-window lp-hero-window">
-        <div className="lp-window-bar" aria-hidden="true">
-          <span className="lp-dot" /><span className="lp-dot" /><span className="lp-dot" />
-          <span className="lp-url">fokus.app</span>
-        </div>
-        <img src={dashboardShot} alt="The FOKUS dashboard with a Continue learning card and an 8-segment roadmap progress bar" />
+        <img src={dashboardShot} alt="The FOKUS dashboard with a Continue learning card, a topic box and a roadmap card with a segmented progress bar" />
       </div>
     </header>
 
     <section className="lp-section">
       <div className="lp-section-head">
         <h2>Watch your path build itself</h2>
-        <p>A topic goes in, a path sized to it comes out: each module building on the last.</p>
       </div>
       <PathDemo />
-    </section>
-
-    <section className="lp-section lp-steps-section">
-      <div className="lp-steps">
-        <div className="lp-step">
-          <span className="lp-step-n">1</span>
-          <h3>Name a topic</h3>
-          <p>Anything you want to learn, from origami to machine learning.</p>
-        </div>
-        <div className="lp-step">
-          <span className="lp-step-n">2</span>
-          <h3>The AI builds your path</h3>
-          <p>It researches real sources, then writes a dynamic module-by-module path in seconds.</p>
-        </div>
-        <div className="lp-step">
-          <span className="lp-step-n">3</span>
-          <h3>Open a module and learn</h3>
-          <p>Each module opens into a tutor guide with handpicked videos and course links.</p>
-        </div>
-      </div>
     </section>
 
     <section className="lp-section">
       <div className="lp-section-head">
         <h2>A path you can actually see</h2>
-        <p>Every roadmap is a timeline. Check off modules and watch the rail fill.</p>
       </div>
       <div className="lp-pair">
         <figure className="lp-fig">
           <div className="lp-window">
-            <div className="lp-window-bar" aria-hidden="true">
-              <span className="lp-dot" /><span className="lp-dot" /><span className="lp-dot" />
-              <span className="lp-url">fokus.app/roadmap</span>
-            </div>
-            <img src={roadmapShot} alt="A watercolor painting roadmap shown as a vertical timeline of numbered modules" />
+            <img src={roadmapShot} alt="A watercolor painting roadmap shown as a vertical timeline of numbered modules with a progress bar" />
           </div>
-          <figcaption>Your roadmap, one module per step</figcaption>
         </figure>
         <figure className="lp-fig">
           <div className="lp-window">
-            <div className="lp-window-bar" aria-hidden="true">
-              <span className="lp-dot" /><span className="lp-dot" /><span className="lp-dot" />
-              <span className="lp-url">fokus.app/roadmap/1/m/2</span>
-            </div>
-            <img src={moduleShot} alt="A module page with a study guide, video recommendations, and course links" />
+            <img src={moduleShot} alt="A module page with a video, a study guide, a worked example, course links and a check" />
           </div>
-          <figcaption>Study guide, videos, and courses in one page</figcaption>
         </figure>
       </div>
     </section>
@@ -213,28 +171,20 @@ const Landing = () => (
           <ul className="lp-points">
             <li>Check off modules as you finish them</li>
             <li>Pick up exactly where you left off</li>
-            <li>Watch your streak in the activity grid</li>
+            <li>See the days you finished modules in the activity grid</li>
           </ul>
-        </div>
-        <div className="lp-window">
-          <div className="lp-window-bar" aria-hidden="true">
-            <span className="lp-dot" /><span className="lp-dot" /><span className="lp-dot" />
-            <span className="lp-url">fokus.app</span>
-          </div>
-          <img src={dashboardShot} alt="Saved roadmaps with progress bars and an activity grid in the sidebar" />
         </div>
       </div>
     </section>
 
     <section className="lp-cta-band">
       <h2>Start your first roadmap.</h2>
-      <p>Type a topic, and your path is seconds away.</p>
+      <p>Type a topic, and the path is built in a few seconds.</p>
       <Link className="lp-btn lp-btn-primary" to="/login?tab=register">Create account</Link>
     </section>
 
     <footer className="lp-footer">
       <span className="lp-wordmark"><span className="lp-f">F</span><span className="lp-name">FOKUS</span></span>
-      <p>Made for people who like a plan.</p>
       <Link className="lp-btn lp-btn-ghost" to="/login">Sign in</Link>
     </footer>
   </div>

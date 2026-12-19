@@ -1,26 +1,32 @@
 // src/pages/Login.tsx
-// sign in or create an account, then land on the dashboard
+// sign in or create an account, then land on the page they came from
+// (a protected route sends visitors here with ?next=) or on the dashboard
 
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, useAuth } from "../services/api";
+import { safeNext } from "../services/next";
+import { IconEye, IconEyeOff } from "../components/icons";
 
 const Login = () => {
   const { setUser } = useAuth();
   const navigate = useNavigate();
   // the landing page links straight to the create-account tab
   const [params] = useSearchParams();
+  const next = safeNext(params.get("next"));
 
   // mode switches between the two forms
   const [mode, setMode] = useState<"signin" | "register">(
     params.get("tab") === "register" ? "register" : "signin");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setError("");
     setBusy(true);
     try {
@@ -30,7 +36,7 @@ const Login = () => {
         await api.register(username, password);
       }
       setUser(await api.me());
-      navigate("/");
+      navigate(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -45,11 +51,10 @@ const Login = () => {
           <span className="brand-mark">F</span>
           <h1>FOKUS</h1>
         </div>
-        <p className="auth-tagline">Your learning, on one track</p>
 
-        <div className="auth-tabs" role="tablist">
+        <div className="auth-tabs" role="tablist" aria-label="Sign in or create an account">
           <button
-            role="tab" aria-selected={mode === "signin"}
+            id="tab-signin" role="tab" aria-selected={mode === "signin"} aria-controls="auth-panel"
             className={`auth-tab ${mode === "signin" ? "active" : ""}`}
             onClick={() => { setMode("signin"); setError(""); }}
             type="button"
@@ -57,7 +62,7 @@ const Login = () => {
             Sign in
           </button>
           <button
-            role="tab" aria-selected={mode === "register"}
+            id="tab-register" role="tab" aria-selected={mode === "register"} aria-controls="auth-panel"
             className={`auth-tab ${mode === "register" ? "active" : ""}`}
             onClick={() => { setMode("register"); setError(""); }}
             type="button"
@@ -66,7 +71,7 @@ const Login = () => {
           </button>
         </div>
 
-        <form onSubmit={submit}>
+        <form onSubmit={submit} id="auth-panel" role="tabpanel" aria-labelledby={mode === "signin" ? "tab-signin" : "tab-register"}>
           <div className="form-field">
             <label htmlFor="username">Username</label>
             <input
@@ -77,27 +82,38 @@ const Login = () => {
               placeholder="3-24 letters, numbers or _"
             />
           </div>
-          <div className="form-field">
+          <div className="form-field form-field-pass">
             <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === "signin" ? "current-password" : "new-password"}
-              placeholder="At least 6 characters"
-            />
+            <div className="pass-wrap">
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                placeholder="At least 6 characters"
+              />
+              <button
+                type="button"
+                className="pass-toggle"
+                aria-label={showPassword ? "Hide the password" : "Show the password"}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? <IconEyeOff /> : <IconEye />}
+              </button>
+            </div>
           </div>
 
           {error && <p className="error-text" role="alert">{error}</p>}
 
           <button className="btn-primary btn-block" type="submit" disabled={busy || !username || !password}>
-            {busy ? "..." : mode === "signin" ? "Sign in" : "Create account"}
+            {busy ? (mode === "signin" ? "Signing in..." : "Creating account...") : mode === "signin" ? "Sign in" : "Create account"}
           </button>
         </form>
 
         <p className="auth-note">
-          Roadmaps are generated by a free AI with Wikipedia research, real YouTube videos and course links
+          Roadmaps come from a free AI with Wikipedia research, real YouTube videos and course links.
         </p>
       </div>
     </div>
