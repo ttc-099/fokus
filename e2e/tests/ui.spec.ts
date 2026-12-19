@@ -81,6 +81,7 @@ test.describe("signed in", () => {
     await expect(page.locator(".cell-name")).toHaveCount(2);
     await page.goto(ui.root);
     await page.locator("text=Sign out").click();
+    await expect(page).toHaveURL(/\/login/);
     await page.goto("/fokus/login?next=//evil.example/phish");
     await page.getByPlaceholder("3-24 letters, numbers or _").fill(name);
     await page.getByPlaceholder("At least 6 characters").fill("pw-pass-123");
