@@ -1,0 +1,102 @@
+[
+  {
+    "question": "How do B-tree indexes speed up database lookups compared to full table scans?",
+    "expected_pages": [1],
+    "category": "text_slide"
+  },
+  {
+    "question": "What does database normalisation prevent across tables?",
+    "expected_pages": [1],
+    "category": "text_slide"
+  },
+  {
+    "question": "How does Postgres Row Level Security separate guest and organiser access?",
+    "expected_pages": [2],
+    "category": "text_slide"
+  },
+  {
+    "question": "Why should passwords use scrypt and cookies use HttpOnly?",
+    "expected_pages": [2],
+    "category": "text_slide"
+  },
+  {
+    "question": "Why does RAG use overlapping sliding-window chunks and a similarity threshold?",
+    "expected_pages": [3],
+    "category": "text_slide"
+  },
+  {
+    "question": "How does cosine similarity work on L2-normalised vectors in ChromaDB?",
+    "expected_pages": [3],
+    "category": "text_slide"
+  },
+  {
+    "question": "Why should a database migration CI workflow pause for reviewer approval?",
+    "expected_pages": [4],
+    "category": "text_slide"
+  },
+  {
+    "question": "What is the difference between fast unit tests and Playwright tests in Docker?",
+    "expected_pages": [4],
+    "category": "text_slide"
+  },
+  {
+    "question": "How do hash tables handle collisions using chaining or open addressing?",
+    "expected_pages": [5],
+    "category": "text_slide"
+  },
+  {
+    "question": "What is the time complexity of binary search on a sorted array?",
+    "expected_pages": [5],
+    "category": "text_slide"
+  },
+  {
+    "question": "Finite state machine DFA diagram with states q0 q1 q2 and accepting double circle",
+    "expected_pages": [6],
+    "category": "diagram_slide"
+  },
+  {
+    "question": "Automaton state transition diagram with circles and arrows labeled 0 and 1",
+    "expected_pages": [6],
+    "category": "diagram_slide"
+  },
+  {
+    "question": "Architecture diagram comparing Docker containers and virtual machines with a hypervisor",
+    "expected_pages": [7],
+    "category": "diagram_slide"
+  },
+  {
+    "question": "Stacked boxes showing Docker Engine on shared Linux kernel versus Guest OS virtual machines",
+    "expected_pages": [7],
+    "category": "diagram_slide"
+  },
+  {
+    "question": "Feedforward neural network diagram with input layer hidden layers output layer and backpropagation",
+    "expected_pages": [8],
+    "category": "diagram_slide"
+  },
+  {
+    "question": "Connected node layers showing forward pass green arrow and gradient descent red arrow",
+    "expected_pages": [8],
+    "category": "diagram_slide"
+  },
+  {
+    "question": "Venn diagram of SQL INNER JOIN LEFT JOIN RIGHT JOIN and FULL OUTER JOIN",
+    "expected_pages": [9],
+    "category": "diagram_slide"
+  },
+  {
+    "question": "Overlapping blue circles showing Table A and Table B join intersections",
+    "expected_pages": [9],
+    "category": "diagram_slide"
+  },
+  {
+    "question": "Flowchart of hybrid multimodal RAG combining MiniLM text encoder CLIP vision encoder and ChromaDB",
+    "expected_pages": [10],
+    "category": "diagram_slide"
+  },
+  {
+    "question": "Architecture diagram with lecture PDF splitting into text and image encoders before RRF grounded answer",
+    "expected_pages": [10],
+    "category": "diagram_slide"
+  }
+]

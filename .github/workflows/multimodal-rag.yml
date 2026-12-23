@@ -1,0 +1,52 @@
+name: multimodal rag
+
+# lints and unit-tests the multimodal_rag package. the tests run on a small
+# deterministic toy embedder, so torch and the hugging face weights are never
+# downloaded here and the job finishes in about a minute.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "multimodal_rag/**"
+      - ".github/workflows/multimodal-rag.yml"
+  pull_request:
+    paths:
+      - "multimodal_rag/**"
+      - ".github/workflows/multimodal-rag.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: multimodal_rag
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        # torch, transformers and sentence-transformers are imported lazily by
+        # the real embedders, so the unit tests do not need them
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest ruff chromadb numpy pillow pypdf pypdfium2
+          pip install --no-deps -e .
+
+      - name: Ruff lint
+        run: ruff check .
+
+      - name: Ruff format
+        run: ruff format --check .
+
+      - name: Pytest
+        run: pytest

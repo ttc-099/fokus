@@ -28,3 +28,14 @@ dist-ssr
 
 # local design scratch (mockups, screenshot previews)
 landing/
+
+# python caches, a local venv and the local chromadb / slide-image indexes
+# written by multimodal_rag/ (defaults are .fokus_chroma, .fokus_slides)
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.venv/
+.fokus_chroma*/
+.fokus_slides*/
