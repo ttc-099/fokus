@@ -1,5 +1,5 @@
 // src/components/hue.ts
-// one hue per roadmap, keyed by its place in the list, so the drawer dot and
-// the dashboard banner of the same roadmap always share a colour
+// one hue per roadmap, keyed by its id, so a roadmap keeps its colour in the drawer
+// and on the dashboard when others are added or deleted
 
-export const hueOf = (index: number) => `cell-${(index % 8) + 1}`;
+export const hueOf = (roadmapId: number) => `cell-${(roadmapId % 8) + 1}`;

@@ -13,18 +13,22 @@ import ModuleView from "./pages/ModuleView";
 import Settings from "./pages/Settings";
 import Admin from "./pages/Admin";
 import Landing from "./pages/Landing";
-import { api, AuthContext, type User } from "./services/api";
-import { cachedUser } from "./services/offline";
+import { api, ApiError, AuthContext, type User } from "./services/api";
+import { cachedUser, forgetAccount } from "./services/offline";
+import { usePageTitle } from "./services/pageTitle";
 import { safeNext, withNext } from "./services/next";
 
-const NotFound = () => (
+const NotFound = () => {
+  usePageTitle("Not found");
+  return (
   <div className="page not-found">
     <span className="brand-mark" aria-hidden="true">F</span>
     <h1 className="page-title">Not found</h1>
     <p className="hint">There is no page at this address.</p>
     <Link to="/" className="btn-secondary">Go to FOKUS</Link>
   </div>
-);
+  );
+};
 
 function App() {
   // undefined = still checking, null = signed out
@@ -35,11 +39,17 @@ function App() {
     api.me()
       .then((u) => {
         setUser(u);
-        if (u) cachedUser.save(u);
+        cachedUser.save(u);
       })
-      .catch(() => {
-        // offline: keep the last signed-in identity rather than bouncing to the landing page
-        setUser(cachedUser.read());
+      .catch((err) => {
+        // only a 401 says nobody is signed in. offline, or behind a server that is down,
+        // the last identity stays so the saved roadmaps still open
+        if (err instanceof ApiError && err.status === 401) {
+          forgetAccount();
+          setUser(null);
+        } else {
+          setUser(cachedUser.read());
+        }
       });
   }, []);
 

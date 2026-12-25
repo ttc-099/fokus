@@ -4,8 +4,10 @@
 
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { api, type Roadmap, type SourceLink } from "../services/api";
+import { api, ApiError, type Roadmap, type SourceLink } from "../services/api";
 import { offline } from "../services/offline";
+import { usePageTitle } from "../services/pageTitle";
+import { LoadError, PageLoadError } from "../components/LoadError";
 import {
   IconBack, IconBook, IconCheck, IconExternal, IconNext, IconPlay, IconQuiz, IconAlert,
 } from "../components/icons";
@@ -31,14 +33,6 @@ const ProseGuide = ({ text }: { text: string }) => (
   </div>
 );
 
-// a failed guide, video or check fetch ends here instead of an endless spinner
-const LoadError = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
-  <div className="content-error" role="alert">
-    <p><IconAlert size={15} /> {message}</p>
-    <button type="button" className="btn-secondary" onClick={onRetry}>Retry</button>
-  </div>
-);
-
 const ModuleView = () => {
   const { id, index: indexParam } = useParams();
   const index = Number(indexParam);
@@ -47,12 +41,16 @@ const ModuleView = () => {
 
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
   const [missing, setMissing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [offlineMode, setOfflineMode] = useState(false);
   const [detailPending, setDetailPending] = useState(false);
   const [resPending, setResPending] = useState(false);
   const [detailError, setDetailError] = useState("");
   const [resError, setResError] = useState("");
   const [actionError, setActionError] = useState("");
+
+  const openTitle = roadmap?.modules[index]?.title;
+  usePageTitle(openTitle && `Module ${index + 1}, ${openTitle}`);
 
   // the check state for this module
   const [answers, setAnswers] = useState<number[]>([]);
@@ -67,17 +65,19 @@ const ModuleView = () => {
     const rid = Number(id);
     if (reset) setRoadmap(null);
     setMissing(false);
+    setLoadFailed(false);
     setActionError("");
     api.getRoadmap(rid)
-      .then((r) => { setRoadmap(r); setMissing(false); setOfflineMode(false); })
-      .catch(() => {
+      .then((r) => { setRoadmap(r); setOfflineMode(false); })
+      .catch((err) => {
         const saved = offline.get(rid);
         if (saved) {
           setRoadmap(saved.roadmap);
-          setMissing(false);
           setOfflineMode(true);
-        } else {
+        } else if (err instanceof ApiError && err.status === 404) {
           setMissing(true);
+        } else {
+          setLoadFailed(true);
         }
       });
   };
@@ -166,6 +166,8 @@ const ModuleView = () => {
     );
   }
 
+  if (loadFailed) return <PageLoadError what="This module" onRetry={() => load(false)} />;
+
   if (!roadmap) {
     return <div className="page"><p className="loading">Loading...</p></div>;
   }
@@ -245,6 +247,8 @@ const ModuleView = () => {
   // could not be generated must never trap the learner, so neither gates
   const checkRequired = hasQuiz || !offlineMode;
   const canContinue = m.done || !checkRequired || quizPassed || !!quizError;
+  // progress is kept on the server, so offline a module cannot be marked done
+  const cannotSave = offlineMode && !m.done;
 
   const sources: SourceLink[] = m.detail?.sources ?? [];
   const hasVideos = (m.resources?.videos?.length ?? 0) > 0;
@@ -255,7 +259,7 @@ const ModuleView = () => {
   return (
     <div className={`module-page cell-${(index % 8) + 1}`}>
       <div className="module-topbar">
-        <Link to={`/roadmap/${roadmap.id}`} className="btn-ghost module-back"><IconBack size={17} /> {roadmap.topic}</Link>
+        <Link to={`/roadmap/${roadmap.id}`} className="btn-ghost module-back"><IconBack size={17} /><span className="module-back-topic">{roadmap.topic}</span></Link>
         <span className="module-count">Module {index + 1} of {total}, {doneCount} done</span>
       </div>
 
@@ -280,7 +284,7 @@ const ModuleView = () => {
       </nav>
 
       <section className="section-card" id="watch" aria-label="Watch">
-        <h3><span className="step-badge">{stepNumber("Watch")}</span> Watch</h3>
+        <h2><span className="step-badge">{stepNumber("Watch")}</span> Watch</h2>
         {resPending && !hasVideos && <p className="content-loading" role="status"><span className="spinner" aria-hidden="true" /> Finding videos...</p>}
         {resError && !hasVideos && (
           <LoadError message={resError} onRetry={() => fetchResources(roadmap, index)} />
@@ -307,19 +311,12 @@ const ModuleView = () => {
               {m.resources.videos.length > 1 && (
                 <div className="video-list">
                   {m.resources.videos.slice(1).map((v) => (
-                    <div key={v.id} className="video-row">
-                      <a className="video-row-main" href={`https://www.youtube.com/watch?v=${v.id}`}
-                         target="_blank" rel="noopener noreferrer">
-                        <span className="video-row-title"><IconPlay size={14} /> {v.title}</span>
-                        <span className="video-row-channel">{v.channel}</span>
-                      </a>
-                      <a className="icon-btn video-row-open" href={`https://www.youtube.com/watch?v=${v.id}`}
-                         target="_blank" rel="noopener noreferrer"
-                         title={`${v.title} by ${v.channel}`}
-                         aria-label={`Open ${v.title} on YouTube`}>
-                        <IconExternal size={16} />
-                      </a>
-                    </div>
+                    <a key={v.id} className="video-row" href={`https://www.youtube.com/watch?v=${v.id}`}
+                       target="_blank" rel="noopener noreferrer">
+                      <span className="video-row-title"><IconPlay size={14} /> {v.title}</span>
+                      <span className="video-row-channel">{v.channel}</span>
+                      <span className="video-row-open" aria-hidden="true"><IconExternal size={16} /></span>
+                    </a>
                   ))}
                 </div>
               )}
@@ -329,7 +326,7 @@ const ModuleView = () => {
       </section>
 
       <section className="section-card" id="read" aria-label="Read">
-        <h3><span className="step-badge">{stepNumber("Read")}</span> Read</h3>
+        <h2><span className="step-badge">{stepNumber("Read")}</span> Read</h2>
         {detailPending && <p className="content-loading" role="status"><span className="spinner" aria-hidden="true" /> Writing your study guide...</p>}
         {detailError && (
           <LoadError message={detailError} onRetry={() => fetchDetail(roadmap, index)} />
@@ -339,7 +336,7 @@ const ModuleView = () => {
             <ProseGuide text={m.detail.content} />
             {m.detail.worked && m.detail.worked.steps.length > 1 && (
               <div className="worked">
-                <h4 className="worked-label">Worked example</h4>
+                <h3 className="worked-label">Worked example</h3>
                 <p className="worked-setup">{m.detail.worked.setup}</p>
                 <ol className="worked-steps">
                   {m.detail.worked.steps.map((st, si) => (
@@ -356,7 +353,7 @@ const ModuleView = () => {
             )}
             {sources.length > 0 && (
               <>
-                <h4>Sources</h4>
+                <h3>Sources</h3>
                 <div className="sources-list">
                   {sources.map((s) => (
                     <a key={s.url} className="source-chip" href={s.url} target="_blank" rel="noopener noreferrer">
@@ -374,7 +371,7 @@ const ModuleView = () => {
         ) : null}
         {m.resources && m.resources.links.length > 0 && (
           <>
-            <h4>Courses to go deeper</h4>
+            <h3>Courses to go deeper</h3>
             <div className="link-list link-list-page">
               {m.resources.links.map((l) => (
                 <a key={l.url} className="course-row" href={l.url} target="_blank" rel="noopener noreferrer" title={l.name}>
@@ -389,7 +386,7 @@ const ModuleView = () => {
       </section>
 
       <section className="section-card" id="check" aria-label="Check">
-        <h3><span className="step-badge">{stepNumber("Check")}</span> Check</h3>
+        <h2><span className="step-badge">{stepNumber("Check")}</span> Check</h2>
         {!hasQuiz && !quizLoading && offlineMode && (
           <p className="quiz-intro">This check has not been generated yet, which needs a connection.</p>
         )}
@@ -397,7 +394,7 @@ const ModuleView = () => {
           <div className="quiz-intro-card">
             <p className="quiz-intro">
               A short check on what this module covered, a few questions, some asking you to use
-              the idea rather than recall it. Pass two thirds and the next module unlocks.
+              the idea rather than recall it. Pass the check and the next module unlocks.
             </p>
             <div className="quiz-intro-actions">
               <button type="button" className="btn-primary" onClick={startQuiz}>Start the check</button>
@@ -468,7 +465,7 @@ const ModuleView = () => {
                     : ` ${passMark} needed to pass. Try once more.`}
                 </p>
                 {!quizPassed && (
-                  <button type="button" className="btn-secondary" onClick={() => { setAnswers([]); setSubmitted(false); }}>
+                  <button type="button" className="btn-secondary" onClick={() => setSubmitted(false)}>
                     Try again
                   </button>
                 )}
@@ -483,7 +480,7 @@ const ModuleView = () => {
           type="button"
           className="btn-primary"
           onClick={completeAndContinue}
-          disabled={!m.done && !canContinue}
+          disabled={cannotSave || !canContinue}
         >
           <IconCheck size={17} />
           {m.done
@@ -494,9 +491,11 @@ const ModuleView = () => {
         {m.done && (
           <button type="button" className="btn-ghost small-undo" onClick={toggle}>Mark as not done</button>
         )}
-        {!canContinue && !m.done && (
+        {cannotSave ? (
+          <p className="complete-hint">Saving progress needs a connection.</p>
+        ) : !canContinue ? (
           <p className="complete-hint">Pass the check above to unlock continuing.</p>
-        )}
+        ) : null}
       </div>
 
       <nav className="prevnext" aria-label="Neighbouring modules">

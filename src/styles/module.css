@@ -19,6 +19,11 @@
 .module-back {
   min-width: 0;
   margin-left: -16px;
+}
+.module-back svg {
+  flex-shrink: 0;
+}
+.module-back-topic {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -129,9 +134,10 @@
 /* sections: white cards, the title with a tonal number badge */
 .section-card {
   margin-bottom: 16px;
-  scroll-margin-top: 24px;
+  /* lands under the app bar, not behind it */
+  scroll-margin-top: calc(var(--bar-h) + 12px);
 }
-.section-card > h3 {
+.section-card > h2 {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -150,7 +156,7 @@
   color: var(--tone-ink);
   font: 600 14px/20px var(--font-title);
 }
-.section-card h4 {
+.section-card h3 {
   margin: 24px 0 10px;
   font: 500 14px/20px var(--font-title);
   color: var(--on-surface);
@@ -225,17 +231,8 @@
 .video-row {
   display: flex;
   align-items: center;
-  gap: 4px;
-}
-.video-row + .video-row {
-  border-top: 1px solid var(--outline-variant);
-}
-.video-row-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
   gap: 12px;
+  min-width: 0;
   min-height: 40px;
   padding: 10px 12px;
   border-radius: var(--r-md);
@@ -243,7 +240,19 @@
   text-decoration: none;
   transition: background-color 0.15s var(--ease);
 }
-.video-row-main:hover {
+.video-row + .video-row {
+  position: relative;
+  margin-top: 1px;
+}
+/* a line of its own, because a border would bend round the row's corners */
+.video-row + .video-row::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 1px;
+  background: var(--outline-variant);
+}
+.video-row:hover {
   background: var(--state-hover);
 }
 .video-row-title {
@@ -270,14 +279,15 @@
 }
 .video-row-open {
   flex-shrink: 0;
+  display: inline-grid;
+  color: var(--on-surface-variant);
 }
 
 /* ---------- read ---------- */
-/* the guide runs the full card width so it lines up with the worked example under it */
-.guide-body {
-  max-width: none;
-}
+/* a line of about 68 characters is easy to follow back to the start of the next */
 .guide-body p {
+  max-width: 68ch;
+  overflow-wrap: break-word;
   margin: 0 0 16px;
   font: 400 16px/26px var(--font-body);
   color: var(--on-surface);
@@ -294,7 +304,7 @@
   background: var(--tertiary-container);
   color: var(--on-tertiary-container);
 }
-/* .section-card h4 sets a 24px top margin, the label sits flush at the top of its box */
+/* .section-card h3 sets a 24px top margin, the label sits flush at the top of its box */
 .section-card .worked-label {
   margin: 0 0 8px;
   font: 500 12px/16px var(--font-body);
@@ -728,8 +738,7 @@
   /* finger sized rows and chips */
   .step-chip,
   .source-chip,
-  .module-back,
-  .video-row-main {
+  .module-back {
     min-height: 40px;
   }
 
@@ -752,13 +761,30 @@
     padding: 20px 16px;
     scroll-margin-top: calc(var(--bar-h) + 48px + 12px);
   }
-  .video-row-main {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
+  /* the channel goes under the title, the link arrow stays on the right */
+  .video-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
   }
   .video-row-channel {
+    grid-row: 2;
     max-width: 100%;
+    padding-left: 22px;
+  }
+  .video-row-open {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+  /* a course name gets two lines before it is cut */
+  .course-row {
+    min-height: 56px;
+  }
+  .course-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
   }
   .worked {
     padding: 16px;

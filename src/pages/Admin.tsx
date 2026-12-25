@@ -7,7 +7,9 @@ import { Fragment, useEffect, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { api, useAuth, type AdminRoadmapRow, type AdminStats, type AdminUser } from "../services/api";
 import { IconNext } from "../components/icons";
+import { LoadError } from "../components/LoadError";
 import { ago, csvCell, dayFirst, shortDay } from "../services/format";
+import { usePageTitle } from "../services/pageTitle";
 
 // dark enough that white initials clear 4.5 to 1
 const hues = ["#2563eb", "#047857", "#b45309", "#7c3aed", "#0e7490", "#be123c"];
@@ -26,7 +28,7 @@ const Chart = ({ title, days, format, label }: {
   const last = days[days.length - 1]?.day;
   return (
     <section className="setting-card" aria-label={title}>
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       {days.length === 0 ? (
         <p className="side-empty">Nothing recorded yet.</p>
       ) : (
@@ -42,6 +44,10 @@ const Chart = ({ title, days, format, label }: {
             ))}
           </div>
           <div className="admin-chart-dates" aria-hidden="true"><span>{first && shortDay(first)}</span><span>{last && shortDay(last)}</span></div>
+          {/* the same bars in words, for someone who cannot see them */}
+          <ul className="sr-only">
+            {days.map((d) => <li key={d.day}>{shortDay(d.day)}, {format(d.count)}</li>)}
+          </ul>
         </>
       )}
     </section>
@@ -60,10 +66,7 @@ const Facts = ({ rows }: { rows: [string, string][] }) => (
 );
 
 const SectionError = ({ onRetry }: { onRetry: () => void }) => (
-  <div className="content-error" role="alert">
-    <p>This section could not load. Try again in a moment.</p>
-    <button type="button" className="btn-secondary" onClick={onRetry}>Retry</button>
-  </div>
+  <LoadError message="This section could not load. Try again in a moment." onRetry={onRetry} />
 );
 
 const Admin = () => {
@@ -104,6 +107,9 @@ const Admin = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
+  const title = tab === "overview" ? "Overview" : tab === "usage" ? "Usage & cost" : tab === "users" ? "Users" : "Content";
+  usePageTitle(`${title}, admin`);
+
   // a url the console does not know goes to the overview instead of a blank page
   if (!known) return <Navigate to="/admin" replace />;
   if (!user?.isAdmin) return null;
@@ -125,8 +131,6 @@ const Admin = () => {
     a.href = url; a.download = "fokus-content.csv"; a.click();
     URL.revokeObjectURL(url);
   };
-
-  const title = tab === "overview" ? "Overview" : tab === "usage" ? "Usage & cost" : tab === "users" ? "Users" : "Content";
 
   return (
     <div className="page">
@@ -155,7 +159,7 @@ const Admin = () => {
                  format={(n) => `${n} roadmap${n === 1 ? "" : "s"}`} label={String} />
           </div>
           <section className="setting-card" aria-label="Recent roadmaps">
-            <h3>Recent roadmaps</h3>
+            <h2>Recent roadmaps</h2>
             {stats.recent.length === 0 ? (
               <p className="side-empty">Nothing generated yet.</p>
             ) : (
@@ -191,7 +195,7 @@ const Admin = () => {
                  format={(n) => (n > 999 ? `${Math.round(n / 100) / 10}k` : String(n))} />
           </div>
           <section className="setting-card" aria-label="Models">
-            <h3>Models</h3>
+            <h2>Models</h2>
             <div className="table-scroll">
             <table className="admin-table admin-db">
               <thead><tr><th>Model</th><th className="num">Calls</th><th className="num">Tokens</th><th className="num">Tok/s</th><th className="num">Est cost</th></tr></thead>
@@ -208,7 +212,7 @@ const Admin = () => {
           </section>
           <div className="admin-columns">
             <section className="setting-card" aria-label="Agent averages">
-              <h3>Agent averages</h3>
+              <h2>Agent averages</h2>
               <div className="table-scroll">
               <table className="admin-table">
                 <thead><tr><th>Agent</th><th className="num">Avg wall time</th></tr></thead>
@@ -221,7 +225,7 @@ const Admin = () => {
               </div>
             </section>
             <section className="setting-card" aria-label="Slowest generations">
-              <h3>Slowest generations</h3>
+              <h2>Slowest generations</h2>
               {stats.slowest.length === 0 ? <p className="side-empty">No traced generations yet.</p> : (
                 <div className="table-scroll">
                 <table className="admin-table">

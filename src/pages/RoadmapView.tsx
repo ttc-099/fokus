@@ -4,11 +4,14 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { api, useAuth, type Roadmap } from "../services/api";
+import { api, ApiError, useAuth, type Roadmap } from "../services/api";
 import { offline, savedLabel } from "../services/offline";
 import { dayFirst } from "../services/format";
 import { IconBack, IconBookmark, IconCheck, IconNext, IconTrash } from "../components/icons";
 import { roadmapsChanged } from "../services/events";
+import { usePageTitle } from "../services/pageTitle";
+import ConfirmDialog from "../components/ConfirmDialog";
+import { PageLoadError } from "../components/LoadError";
 
 const RoadmapView = () => {
   const { user } = useAuth();
@@ -17,32 +20,40 @@ const RoadmapView = () => {
 
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
   const [missing, setMissing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [traceOpen, setTraceOpen] = useState(false);
   const [offlineCopy, setOfflineCopy] = useState<{ savedAt: number } | null>(null);
   const [fromCache, setFromCache] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [asking, setAsking] = useState(false); // the delete dialog is open
   const [deleting, setDeleting] = useState(false);
+  usePageTitle(roadmap?.topic);
 
-  // fetch the roadmap whenever the id in the url changes; fall back to a saved copy
-  useEffect(() => {
+  // fetch the roadmap whenever the id in the url changes; fall back to a saved copy.
+  // only a 404 means there is no such roadmap, anything else is worth another try
+  const load = () => {
     const rid = Number(id);
     setFromCache(false);
+    setMissing(false);
+    setLoadFailed(false);
     setActionError("");
     api.getRoadmap(rid)
-      .then((r) => { setRoadmap(r); setMissing(false); })
-      .catch(() => {
+      .then(setRoadmap)
+      .catch((err) => {
         const saved = offline.get(rid);
         if (saved) {
           setRoadmap(saved.roadmap);
-          setMissing(false);
           setFromCache(true);
-        } else {
+        } else if (err instanceof ApiError && err.status === 404) {
           setMissing(true);
+        } else {
+          setLoadFailed(true);
         }
       });
     const saved = offline.get(rid);
     setOfflineCopy(saved ? { savedAt: saved.savedAt } : null);
-  }, [id]);
+  };
+  useEffect(load, [id]);
 
   const saveOffline = () => {
     if (!roadmap) return;
@@ -63,7 +74,7 @@ const RoadmapView = () => {
   };
 
   const remove = async () => {
-    if (!roadmap || deleting || !confirm(`Delete the roadmap "${roadmap.topic}"? This cannot be undone.`)) return;
+    if (!roadmap || deleting) return;
     setDeleting(true);
     try {
       await api.deleteRoadmap(roadmap.id);
@@ -74,6 +85,7 @@ const RoadmapView = () => {
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "The roadmap could not be deleted");
       setDeleting(false);
+      setAsking(false);
     }
   };
 
@@ -82,10 +94,12 @@ const RoadmapView = () => {
       <div className="page">
         <h1 className="page-title">Not found</h1>
         <p className="hint">This roadmap does not exist, or it is not yours.</p>
-        <Link to="/" className="btn-secondary">Back to My roadmaps</Link>
+        <Link to="/" className="btn-secondary">Back to my roadmaps</Link>
       </div>
     );
   }
+
+  if (loadFailed) return <PageLoadError what="This roadmap" onRetry={load} />;
 
   if (!roadmap) {
     return <div className="page"><p className="loading">Loading...</p></div>;
@@ -111,18 +125,22 @@ const RoadmapView = () => {
           <span className="roadmap-actions">
             <button type="button" className={`btn-ghost action-icon ${offlineCopy ? "is-saved" : ""}`}
                     onClick={offlineCopy ? removeOffline : saveOffline}
-                    aria-pressed={offlineCopy ? true : undefined}
+                    aria-pressed={!!offlineCopy}
                     title={offlineCopy ? "Remove the offline copy" : "Keep a copy of this roadmap on this device"}
-                    aria-label={offlineCopy ? "Remove the offline copy" : "Save this roadmap offline"}>
+                    aria-label="Save this roadmap offline">
               <IconBookmark size={16} /><span className="action-text">{offlineCopy ? "Saved" : "Save offline"}</span>
             </button>
-            <button type="button" className="btn-danger-ghost action-icon" onClick={remove} disabled={deleting}
+            <button type="button" className="btn-danger-ghost action-icon" onClick={() => setAsking(true)} disabled={deleting}
                     title="Delete roadmap" aria-label="Delete this roadmap">
               <IconTrash size={17} /><span className="action-text">Delete</span>
             </button>
           </span>
         </div>
         {actionError && <p className="error-text" role="alert">{actionError}</p>}
+        {asking && (
+          <ConfirmDialog title="Delete roadmap" message={`Delete the roadmap "${roadmap.topic}"? This cannot be undone.`}
+                         busy={deleting} onConfirm={remove} onCancel={() => setAsking(false)} />
+        )}
         <div className="roadmap-head">
           <div className="roadmap-head-main">
             <h1 className="headline-small">{roadmap.topic}</h1>

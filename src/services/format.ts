@@ -27,5 +27,5 @@ export const ago = (ts: number | null) => {
 // spreadsheet runs a cell that starts like a formula, so those get a leading apostrophe
 export const csvCell = (value: string | number | null | undefined) => {
   const text = String(value ?? "");
-  return `"${(/^[=+\-@\t\r]./.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
+  return `"${(/^\s*[=+\-@]./.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
 };

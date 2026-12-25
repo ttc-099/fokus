@@ -4,7 +4,7 @@
 // or being offline threw and the button did nothing at all.
 
 import { api, type User } from "./api";
-import { cachedUser } from "./offline";
+import { forgetAccount } from "./offline";
 
 export async function signOut(setUser: (u: User | null) => void) {
   try {
@@ -13,6 +13,6 @@ export async function signOut(setUser: (u: User | null) => void) {
     // the session may already be gone, or the device may be offline;
     // either way the local identity must go
   }
-  cachedUser.clear();
+  forgetAccount();
   setUser(null);
 }

@@ -50,10 +50,9 @@ const CourseSidebar = ({ roadmapId, activeIndex }: { roadmapId: number; activeIn
 
         {/* phones only: one bar that opens the outline */}
         <button type="button" className="course-toggle" aria-expanded={open} aria-controls="course-modules"
-                aria-label={`${roadmap?.topic ?? "Course"} contents`}
                 onClick={() => setOpen(!open)}>
           <span className="course-toggle-topic">{roadmap?.topic ?? (state === "missing" ? "Course unavailable" : "Course")}</span>
-          <span className="course-toggle-count">{state === "ready" ? `${done}/${total} Contents` : ""}</span>
+          <span className="course-toggle-count">{state === "ready" ? `${done} of ${total} done` : ""}</span>
         </button>
 
         {state === "missing" ? (

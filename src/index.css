@@ -427,6 +427,19 @@ h1.page-title {
   }
 }
 
+/* read aloud, never drawn */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* browser chrome the app owns */
 .skip-link {
   position: absolute;
@@ -443,6 +456,7 @@ h1.page-title {
 }
 .boot-splash {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
 }

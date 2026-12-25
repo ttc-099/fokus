@@ -5,12 +5,11 @@
 // inside it, the backdrop is not a tab stop, and closing returns focus to the button.
 
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../services/api";
+import { focusables, holdFocus, lockScroll } from "../services/focus";
 import { IconMenu, IconClose } from "./icons";
 import { SideAccount, SideNav } from "./Sidebar";
-
-const FOCUSABLE = "a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex='-1'])";
 
 const MobileMenu = () => {
   const location = useLocation();
@@ -19,9 +18,9 @@ const MobileMenu = () => {
   const menuButton = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLElement>(null);
 
-  const close = (restoreFocus: boolean) => {
+  const close = () => {
     setOpen(false);
-    if (restoreFocus) menuButton.current?.focus();
+    menuButton.current?.focus();
   };
 
   // any navigation closes the sheet, so it never floats over a new page
@@ -32,36 +31,10 @@ const MobileMenu = () => {
   // while open: trap tab inside the sheet, escape closes, the page must not scroll behind
   useEffect(() => {
     if (!open) return;
-    const first = sheet.current?.querySelector<HTMLElement>(FOCUSABLE);
-    first?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        close(true);
-        return;
-      }
-      if (e.key !== "Tab" || !sheet.current) return;
-      const items = [...sheet.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
-      if (items.length === 0) return;
-      const current = document.activeElement as HTMLElement | null;
-      if (!current || !sheet.current.contains(current)) {
-        e.preventDefault();
-        items[0].focus();
-        return;
-      }
-      const edge = e.shiftKey ? items[0] : items[items.length - 1];
-      if (current === edge) {
-        e.preventDefault();
-        (e.shiftKey ? items[items.length - 1] : items[0]).focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
+    focusables(sheet.current)[0]?.focus();
+    const release = holdFocus(sheet.current, close);
+    const unlock = lockScroll();
+    return () => { release(); unlock(); };
   }, [open]);
 
   return (
@@ -78,12 +51,12 @@ const MobileMenu = () => {
         >
           <IconMenu size={22} />
         </button>
-        <span className="brand">
+        <Link to="/" className="brand" aria-label="FOKUS home">
           <span className="brand-mark" aria-hidden="true">F</span>
           <span className="brand-name">FOKUS</span>
-        </span>
+        </Link>
         {user && (
-          <span className="avatar topbar-avatar" title={user.username}>
+          <span className="avatar topbar-avatar" role="img" aria-label={user.username} title={user.username}>
             {user.username.slice(0, 2).toUpperCase()}
           </span>
         )}
@@ -91,7 +64,7 @@ const MobileMenu = () => {
 
       {open && (
         <div className="sheet-wrap">
-          <div className="sheet-backdrop" aria-hidden="true" onClick={() => close(true)} />
+          <div className="sheet-backdrop" aria-hidden="true" onClick={close} />
           <aside className="sheet" role="dialog" aria-modal="true" aria-label="Menu" id="mobile-menu-sheet" ref={sheet}>
             <div className="sheet-handle" aria-hidden="true" />
             <div className="sheet-head">
@@ -99,8 +72,7 @@ const MobileMenu = () => {
                 <span className="brand-mark" aria-hidden="true">F</span>
                 <span className="brand-name">FOKUS</span>
               </span>
-              <button type="button" className="icon-btn sheet-close" aria-label="Close the menu"
-                      onClick={() => close(true)}>
+              <button type="button" className="icon-btn sheet-close" aria-label="Close the menu" onClick={close}>
                 <IconClose size={20} />
               </button>
             </div>

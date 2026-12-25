@@ -70,7 +70,7 @@ export const SideNav = () => {
 
   return (
     <>
-      <nav className="side-nav" aria-label="Sections">
+      <nav className="side-nav" aria-label="Roadmaps and settings">
         {nav.map((item) => (
           <Link key={item.to} to={item.to} aria-current={item.on ? "page" : undefined}
                 className={`side-link ${item.on ? "active" : ""}`}>
@@ -82,7 +82,7 @@ export const SideNav = () => {
 
       {!isAdmin && (
         <div className="side-section">
-          <h2 className="side-title">Roadmaps</h2>
+          <p className="side-title">Roadmaps</p>
           {roadmaps === null ? (
             <p className="side-empty">Loading...</p>
           ) : roadmaps.length === 0 ? (
@@ -90,10 +90,10 @@ export const SideNav = () => {
           ) : (
             <div className="side-roadmaps">
               {offlineOnly && <p className="side-empty">Saved on this device</p>}
-              {roadmaps.map((r, i) => (
+              {roadmaps.map((r) => (
                 <Link key={r.id} to={`/roadmap/${r.id}`}
                       aria-current={openId === r.id ? "page" : undefined}
-                      className={`side-roadmap ${hueOf(i)} ${openId === r.id ? "open" : ""}`}>
+                      className={`side-roadmap ${hueOf(r.id)} ${openId === r.id ? "open" : ""}`}>
                   <span className="side-ico"><span className="side-dot" aria-hidden="true" /></span>
                   <span className="side-roadmap-topic">{r.topic}</span>
                   <span className={`side-roadmap-count ${r.done === r.total ? "complete" : ""}`}>

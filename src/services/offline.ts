@@ -16,7 +16,9 @@ type Store = Record<string, SavedRoadmap>;
 
 const read = (): Store => {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || "{}") as Store;
+    // a damaged store reads as empty, so it can never blank a page
+    const store = JSON.parse(localStorage.getItem(KEY) || "{}");
+    return store && typeof store === "object" && !Array.isArray(store) ? store as Store : {};
   } catch {
     return {};
   }
@@ -79,7 +81,8 @@ export const cachedUser = {
   },
   read(): User | null {
     try {
-      return JSON.parse(localStorage.getItem(USER_KEY) || "null");
+      const user = JSON.parse(localStorage.getItem(USER_KEY) || "null");
+      return user && typeof user.username === "string" ? user as User : null;
     } catch {
       return null;
     }
@@ -87,4 +90,13 @@ export const cachedUser = {
   clear() {
     try { localStorage.removeItem(USER_KEY); } catch { /* ignore */ }
   },
+};
+
+// everything this device keeps belongs to one account. when it leaves, the saved copies,
+// the identity and the service worker's cached reads go too, so the next person on a
+// shared phone never opens someone else's roadmaps
+export const forgetAccount = () => {
+  offline.clearAll();
+  cachedUser.clear();
+  navigator.serviceWorker?.controller?.postMessage({ type: "fokus-signout" });
 };

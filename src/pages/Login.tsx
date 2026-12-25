@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, useAuth } from "../services/api";
 import { safeNext } from "../services/next";
+import { usePageTitle } from "../services/pageTitle";
 import { IconCheck, IconEye, IconEyeOff } from "../components/icons";
 
 const Login = () => {
@@ -24,12 +25,16 @@ const Login = () => {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  usePageTitle(mode === "signin" ? "Sign in" : "Create account");
+
   const pick = (next: "signin" | "register") => { setMode(next); setError(""); };
-  // the arrow keys move between the two tabs, and only the chosen one is a tab stop
+  // arrows, home and end move between the two tabs, and only the chosen one is a tab stop
   const onTabKey = (e: React.KeyboardEvent) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const other = mode === "signin" ? "register" : "signin";
+    const target = { ArrowLeft: other, ArrowRight: other, Home: "signin", End: "register" } as const;
+    const next = target[e.key as keyof typeof target];
+    if (!next) return;
     e.preventDefault();
-    const next = mode === "signin" ? "register" : "signin";
     pick(next);
     document.getElementById(`tab-${next}`)?.focus();
   };
@@ -54,8 +59,12 @@ const Login = () => {
     }
   };
 
+  // a field points at the error when there is one, and at its rule while an account is made
+  const described = (rule: string) =>
+    [error && "auth-error", mode === "register" && rule].filter(Boolean).join(" ") || undefined;
+
   return (
-    <div className="auth-page">
+    <main className="auth-page">
       <div className="auth-card">
         <Link to="/" className="auth-brand" aria-label="FOKUS home">
           <span className="brand-mark" aria-hidden="true">F</span>
@@ -64,7 +73,7 @@ const Login = () => {
         <div className="auth-head">
           <h1 className="auth-title">Welcome</h1>
           <p className="auth-sub">
-            {mode === "signin" ? "Sign in to continue to FOKUS" : "Create an account to save your roadmaps"}
+            {mode === "signin" ? "Sign in to continue to FOKUS" : "Create an account to start building roadmaps"}
           </p>
         </div>
 
@@ -97,7 +106,8 @@ const Login = () => {
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
               placeholder="3-24 letters, numbers or _"
-              aria-describedby={mode === "register" ? "username-rule" : undefined}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={described("username-rule")}
             />
             <label htmlFor="username">Username</label>
           </div>
@@ -112,13 +122,15 @@ const Login = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
                 placeholder="At least 6 characters"
-                aria-describedby={mode === "register" ? "password-rule" : undefined}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={described("password-rule")}
               />
               <label htmlFor="password">Password</label>
               <button
                 type="button"
                 className="icon-btn pass-toggle"
-                aria-label={showPassword ? "Hide the password" : "Show the password"}
+                aria-label="Show the password"
+                title={showPassword ? "Hide the password" : "Show the password"}
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword(!showPassword)}
               >
@@ -128,14 +140,14 @@ const Login = () => {
           </div>
           {mode === "register" && <p className="field-rule" id="password-rule">At least 6 characters</p>}
 
-          {error && <p className="error-text" role="alert">{error}</p>}
+          {error && <p className="error-text" role="alert" id="auth-error">{error}</p>}
 
           <button className="btn-primary btn-block" type="submit" disabled={busy || !username || !password}>
             {busy ? (mode === "signin" ? "Signing in..." : "Creating account...") : mode === "signin" ? "Sign in" : "Create account"}
           </button>
         </form>
       </div>
-    </div>
+    </main>
   );
 };
 

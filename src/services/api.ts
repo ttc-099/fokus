@@ -3,6 +3,8 @@
 // the backend sets an HttpOnly session cookie, so no tokens in js
 
 import { createContext, useContext } from "react";
+import { forgetAccount } from "./offline";
+import { withNext } from "./next";
 
 export interface VideoResource {
   id: string;
@@ -194,21 +196,48 @@ export interface Activity {
   total: number;
 }
 
-// one fetch helper: parses json, turns {error: "..."} into a thrown Error
-// (errors may carry a suggestions array for the did-you-mean panel)
+// what a failed request throws. the status tells a page that is really gone (404)
+// from a server that did not answer (null), and a refused topic carries suggestions
+export class ApiError extends Error {
+  status: number | null;
+  suggestions?: string[];
+  constructor(message: string, status: number | null) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const NO_ANSWER = "The server did not answer. Check your connection and try again in a moment.";
+
+// the session ended while a page was open: forget the account on this device and
+// ask for the password, with the way back to the same page
+const signInAgain = () => {
+  forgetAccount();
+  const base = import.meta.env.BASE_URL;
+  const here = `/${window.location.pathname.slice(base.length)}`;
+  if (here !== "/login") window.location.replace(`${base}login${withNext(here, window.location.search)}`);
+};
+
+// one fetch helper: parses json, turns {error: "..."} into a thrown ApiError
 async function request<T>(method: string, path: string, body?: object): Promise<T> {
-  const res = await fetch(`${import.meta.env.BASE_URL}api${path}`, {
-    method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await res.json().catch(() => ({}));
+  let res: Response;
+  try {
+    res = await fetch(`${import.meta.env.BASE_URL}api${path}`, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError(NO_ANSWER, null);
+  }
+  const data = await res.json().catch(() => ({})) as { error?: unknown; suggestions?: string[] };
+  // /me asks who is signed in and /auth/ answers a wrong password, so only the rest means "expired"
+  if (res.status === 401 && path !== "/me" && !path.startsWith("/auth/")) signInAgain();
   if (!res.ok) {
-    const err = new Error((data as { error?: string }).error || `request failed (${res.status})`);
-    const suggestions = (data as { suggestions?: string[] }).suggestions;
-    if (Array.isArray(suggestions)) {
-      (err as Error & { suggestions?: string[] }).suggestions = suggestions;
-    }
+    const said = typeof data.error === "string" ? data.error.trim() : "";
+    const err = new ApiError(
+      said || (res.status >= 500 ? NO_ANSWER : `The request was refused (${res.status}).`), res.status);
+    if (Array.isArray(data.suggestions)) err.suggestions = data.suggestions;
     throw err;
   }
   return data as T;

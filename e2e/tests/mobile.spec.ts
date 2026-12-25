@@ -47,6 +47,22 @@ test("a learner with a roadmap can open every page of it on a phone", async ({ p
   await fits(page, "module");
 });
 
+test("a long topic is cut at its end in the way back from a module, never at its start", async ({ page }) => {
+  const api = await apiClient(apiBase);
+  const name = uniqueName("pw_back");
+  await signUp(api, name);
+  const id = await seedRoadmap(name, "Introduction to database systems and structured queries", ["Tables", "Keys"]);
+  await api.dispose();
+  await page.goto(`/fokus/login?next=/roadmap/${id}/m/0`);
+  await page.getByPlaceholder("3-24 letters, numbers or _").fill(name);
+  await page.getByPlaceholder("At least 6 characters").fill("pw-pass-123");
+  await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+  const topic = page.locator(".module-back-topic");
+  const [text, count] = [(await topic.boundingBox())!, (await page.locator(".module-count").boundingBox())!];
+  expect(text.x).toBeGreaterThanOrEqual(16);
+  expect(text.x + text.width).toBeLessThanOrEqual(count.x);
+});
+
 test("the admin tables scroll inside their cards on a phone", async ({ page }) => {
   const admin = process.env.FOKUS_TEST_ADMIN || "demoiro";
   const api = await apiClient(apiBase);

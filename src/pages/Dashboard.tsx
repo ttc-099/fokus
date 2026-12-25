@@ -2,14 +2,18 @@
 // home: the greeting, the roadmap to continue, the class-style cards for the
 // rest, the topic box and the activity grid
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { roadmapsChanged } from "../services/events";
-import { api, useAuth, type Activity, type RoadmapSummary } from "../services/api";
+import { api, ApiError, useAuth, type Activity, type RoadmapSummary } from "../services/api";
 import { IconPlus, IconTrash } from "../components/icons";
 import { hueOf } from "../components/hue";
+import ConfirmDialog from "../components/ConfirmDialog";
+import { LoadError } from "../components/LoadError";
 import { offline } from "../services/offline";
-import { dayFirst, dayKey } from "../services/format";
+import { dayFirst, dayKey, shortDay } from "../services/format";
+import { focusables, holdFocus } from "../services/focus";
+import { usePageTitle } from "../services/pageTitle";
 
 const SUGGESTIONS = ["watercolor painting", "guitar basics", "chess openings", "sourdough baking"];
 
@@ -33,12 +37,17 @@ const activityWeeks = (today: string) => {
   });
 };
 
+const doneCount = (n: number) => `${n} module${n === 1 ? "" : "s"} done`;
+
 const Dashboard = () => {
+  usePageTitle("My roadmaps");
   const navigate = useNavigate();
   const { user } = useAuth();
 
   const [roadmaps, setRoadmaps] = useState<RoadmapSummary[] | null>(null);
-  const [activity, setActivity] = useState<Activity | null | undefined>(undefined);
+  const [roadmapsError, setRoadmapsError] = useState(false);
+  const [activity, setActivity] = useState<Activity | null>(null);
+  const [activityError, setActivityError] = useState(false);
   const [topic, setTopic] = useState("");
   // the create box is locked from the first submit (the topic check) until the
   // roadmap opens or the gate answers, so a second tap cannot start a second run
@@ -49,14 +58,26 @@ const Dashboard = () => {
   const [genStep, setGenStep] = useState(0);
   // set when the topic gate rejects the input
   const [gate, setGate] = useState<{ message: string; suggestions: string[] } | null>(null);
+  const gatePanel = useRef<HTMLDivElement>(null);
+  const topicBox = useRef<HTMLInputElement>(null);
+  // the roadmap waiting for a yes in the delete dialog
+  const [asking, setAsking] = useState<RoadmapSummary | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
-  // load the saved list and the activity once on mount; fall back to offline copies
+  // load the saved list and the activity once on mount; fall back to offline copies.
+  // with nothing saved here either, say so: an empty list would look like lost work
   const [offlineOnly, setOfflineOnly] = useState(false);
-  useEffect(() => {
+  const loadRoadmaps = () => {
+    setRoadmapsError(false);
     api.listRoadmaps()
       .then((list) => { setRoadmaps(list); setOfflineOnly(false); })
       .catch(() => {
         const saved = offline.list();
+        if (saved.length === 0) {
+          setRoadmapsError(true);
+          return;
+        }
         setRoadmaps(saved.map(({ roadmap: r }) => ({
           id: r.id, topic: r.topic, createdAt: r.createdAt,
           total: r.modules.length,
@@ -66,10 +87,23 @@ const Dashboard = () => {
         })));
         setOfflineOnly(true);
       });
-    api.activity()
-      .then(setActivity)
-      .catch(() => setActivity(null));
-  }, []);
+  };
+  const loadActivity = () => {
+    setActivityError(false);
+    api.activity().then(setActivity).catch(() => setActivityError(true));
+  };
+  useEffect(() => { loadRoadmaps(); loadActivity(); }, []);
+
+  // the topic check panel holds the keyboard until it is answered, then the box has it back
+  const closeGate = () => {
+    setGate(null);
+    topicBox.current?.focus();
+  };
+  useEffect(() => {
+    if (!gate) return;
+    focusables(gatePanel.current)[0]?.focus();
+    return holdFocus(gatePanel.current, closeGate);
+  }, [gate]);
 
   // while generating, walk the three real pipeline stages so the wait is not a blank spin
   useEffect(() => {
@@ -91,12 +125,8 @@ const Dashboard = () => {
       navigate(`/roadmap/${roadmap.id}`);
     } catch (err) {
       // refusals with suggestions open the did-you-mean panel
-      const suggestions = (err as Error & { suggestions?: string[] }).suggestions;
-      if (Array.isArray(suggestions)) {
-        setGate({
-          message: err instanceof Error ? err.message : "That topic did not pass the check",
-          suggestions,
-        });
+      if (err instanceof ApiError && err.suggestions) {
+        setGate({ message: err.message, suggestions: err.suggestions });
       } else {
         setError(err instanceof Error ? err.message : "Generation failed, try again");
       }
@@ -124,8 +154,11 @@ const Dashboard = () => {
     await createWith(trimmed);
   };
 
-  const remove = async (id: number, name: string) => {
-    if (!confirm(`Delete the roadmap "${name}"? This cannot be undone.`)) return;
+  const remove = async () => {
+    if (!asking || deleting) return;
+    const { id } = asking;
+    setDeleting(true);
+    setDeleteError("");
     try {
       await api.deleteRoadmap(id);
       // the offline copy goes with it, so a deleted roadmap never reappears
@@ -133,7 +166,10 @@ const Dashboard = () => {
       setRoadmaps((rs) => (rs ? rs.filter((r) => r.id !== id) : rs));
       roadmapsChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The roadmap could not be deleted");
+      setDeleteError(err instanceof Error ? err.message : "The roadmap could not be deleted");
+    } finally {
+      setDeleting(false);
+      setAsking(null);
     }
   };
 
@@ -146,6 +182,10 @@ const Dashboard = () => {
   // the activity grid, five weeks ending this week
   const todayKey = dayKey(new Date());
   const weeks = activity ? activityWeeks(todayKey) : [];
+  // the same grid in words, for someone who cannot see the squares
+  const activeDays = weeks.flatMap((w) => w.days)
+    .map((day) => ({ key: day.key, count: activity?.days?.[day.key] ?? 0 }))
+    .filter((day) => day.count > 0);
 
   return (
     <div className="page dash">
@@ -180,7 +220,10 @@ const Dashboard = () => {
 
         <section className="dash-main" aria-labelledby="dash-roadmaps-title">
           <h2 className="dash-section-title" id="dash-roadmaps-title">Your roadmaps</h2>
-          {roadmaps === null ? (
+          {deleteError && <p className="error-text" role="alert">{deleteError}</p>}
+          {roadmapsError ? (
+            <LoadError message="Your roadmaps could not load right now. Check your connection and try again in a moment." onRetry={loadRoadmaps} />
+          ) : roadmaps === null ? (
             <p className="hint loading">Loading...</p>
           ) : roadmaps.length === 0 && !busy ? (
             <div className="empty-state">
@@ -189,10 +232,12 @@ const Dashboard = () => {
             </div>
           ) : (
             <div className="roadmaps-grid">
-              {roadmaps.map((r, i) => {
+              {roadmaps.map((r) => {
                 const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
                 return (
-                  <article className={`roadmap-card ${hueOf(i)}`} key={r.id}>
+                  <article className={`roadmap-card ${hueOf(r.id)}`} key={r.id}>
+                    {/* the whole card is the link; the delete button stays on top of it */}
+                    <Link to={`/roadmap/${r.id}`} className="roadmap-card-link" aria-label={`Open ${r.topic}`} />
                     <div className="roadmap-card-banner">
                       <h3 className="roadmap-card-title">{r.topic}</h3>
                       <span className="roadmap-card-chip num">{r.done}/{r.total}</span>
@@ -206,14 +251,12 @@ const Dashboard = () => {
                       </div>
                       <div className="roadmap-card-foot">
                         <span className="small">Created {dayFirst(r.createdAt)}</span>
-                        <button type="button" className="icon-btn roadmap-card-delete" onClick={() => remove(r.id, r.topic)}
+                        <button type="button" className="icon-btn roadmap-card-delete" onClick={() => setAsking(r)}
                                 title="Delete roadmap" aria-label={`Delete ${r.topic}`}>
                           <IconTrash size={18} />
                         </button>
                       </div>
                     </div>
-                    {/* the whole card is the link; the delete button stays on top of it */}
-                    <Link to={`/roadmap/${r.id}`} className="roadmap-card-link" aria-label={`Open ${r.topic}`} />
                   </article>
                 );
               })}
@@ -221,10 +264,16 @@ const Dashboard = () => {
           )}
         </section>
 
+        {asking && (
+          <ConfirmDialog title="Delete roadmap" message={`Delete the roadmap "${asking.topic}"? This cannot be undone.`}
+                         busy={deleting} onConfirm={remove} onCancel={() => setAsking(null)} />
+        )}
+
         <section className="create-card">
           <h2 className="create-title title-medium">New roadmap</h2>
           <form className="new-roadmap-form" onSubmit={create}>
             <input
+              ref={topicBox}
               className="text-field"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
@@ -265,7 +314,7 @@ const Dashboard = () => {
           {error && <p className="error-text" role="alert">{error}</p>}
 
           {gate && (
-            <div className="gate-panel" role="alertdialog" aria-label="topic check">
+            <div className="gate-panel" role="alertdialog" aria-label="topic check" ref={gatePanel}>
               <p className="gate-title">{gate.message}</p>
               {gate.suggestions.length > 0 ? (
                 <>
@@ -287,7 +336,7 @@ const Dashboard = () => {
               ) : (
                 <p className="gate-sub">Try typing a real topic, like "python" or "cooking"</p>
               )}
-              <button type="button" className="btn-ghost gate-cancel" onClick={() => setGate(null)}>
+              <button type="button" className="btn-ghost gate-cancel" onClick={closeGate}>
                 Cancel
               </button>
             </div>
@@ -300,14 +349,15 @@ const Dashboard = () => {
             {activity && (
               <p className="activity-week">
                 {activity.week > 0
-                  ? `${activity.week} module${activity.week === 1 ? "" : "s"} done this week`
+                  ? `${doneCount(activity.week)} this week`
                   : "None done this week"}
               </p>
             )}
           </div>
-          {activity === null ? (
-            <p className="small">Activity needs a connection.</p>
+          {activityError ? (
+            <LoadError message="Activity could not load right now." onRetry={loadActivity} />
           ) : activity ? (
+            <>
             <div className="activity-grid" role="img" aria-label="Modules finished per day, last five weeks">
               <span className="activity-corner" />
               {WEEKDAYS.map((initial, d) => (
@@ -322,13 +372,27 @@ const Dashboard = () => {
                     const count = activity.days?.[day.key] ?? 0;
                     return (
                       <span key={day.key}
-                            title={`${day.key}, ${count} module${count === 1 ? "" : "s"} done`}
+                            title={`${shortDay(day.key)}, ${doneCount(count)}`}
                             className={`activity-day lvl${Math.min(count, 3)} ${day.key === todayKey ? "today" : ""} ${day.future ? "future" : ""}`} />
                     );
                   })}
                 </Fragment>
               ))}
             </div>
+            <div className="activity-legend" aria-hidden="true">
+              <span>Less</span>
+              <span className="activity-day" />
+              <span className="activity-day lvl1" />
+              <span className="activity-day lvl2" />
+              <span className="activity-day lvl3" />
+              <span>More</span>
+            </div>
+            <ul className="sr-only activity-days-text">
+              {activeDays.length > 0
+                ? activeDays.map((day) => <li key={day.key}>{shortDay(day.key)}, {doneCount(day.count)}</li>)
+                : <li>No modules finished in these five weeks</li>}
+            </ul>
+            </>
           ) : null}
         </section>
       </div>
