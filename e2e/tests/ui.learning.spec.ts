@@ -132,3 +132,97 @@ test("the roadmap studied last is the one to resume, and a finished one goes las
   await expect(page.locator(".continue-topic")).toHaveText("Origami");
   await expect(page.locator(".roadmap-card-title")).toHaveText(["Origami", "Chess", "Pottery"]);
 });
+
+test("a check that was left goes on at the same question, with the earlier answers", async ({ page }) => {
+  const id = await openModule(page, ["Tables", "Keys"]);
+  await page.getByRole("button", { name: "Start the check" }).click();
+  await answer(page, true);
+  await goOn(page);
+  await answer(page, false);
+
+  // the app is closed on an explanation, and opens on it again
+  await page.reload();
+  await expect(page.getByText("Question 2 of 4")).toBeVisible();
+  await expect(page.locator(".quiz-why")).toContainText("Not quite.");
+  await goOn(page);
+  await expect(page.getByText("Question 3 of 4")).toBeVisible();
+
+  // left with the back button, then taken up from the module page
+  await page.goBack();
+  await expect(page.getByText("You stopped at question 3 of 4.")).toBeVisible();
+  await page.goto(`/fokus/roadmap/${id}`);
+  await page.goto(`/fokus/roadmap/${id}/m/0`);
+  await page.getByRole("button", { name: "Continue the check" }).click();
+  await expect(page.getByText("Question 3 of 4")).toBeVisible();
+  await answer(page, false);
+  await goOn(page);
+  await answer(page, true);
+  await goOn(page);
+  await expect(page.locator(".quiz-score")).toHaveText("2 of 4 correct");
+
+  // the missed ones wait as well
+  await page.reload();
+  await page.getByRole("button", { name: "Try the 2 you missed" }).click();
+  await answer(page, true);
+  await goOn(page);
+  await page.goto(`/fokus/roadmap/${id}/m/0`);
+  await expect(page.getByText("You stopped at question 2 of 2 from the ones you missed.")).toBeVisible();
+  await page.getByRole("button", { name: "Continue the check" }).click();
+  await answer(page, true);
+  await goOn(page);
+  await expect(page.getByText("This module is done.")).toBeVisible();
+  expect(await doneOnServer(page, id)).toEqual([true, false]);
+
+  // nothing is left of it after the pass
+  await page.goto(`/fokus/roadmap/${id}/m/0`);
+  await expect(page.getByRole("button", { name: "Take the check again" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("fokus.checks.v1"))).toBeNull();
+});
+
+test("a check can be started again, and signing out forgets where it was", async ({ page }) => {
+  const id = await openModule(page, ["Tables"]);
+  await page.getByRole("button", { name: "Start the check" }).click();
+  await answer(page, true);
+  await page.goto(`/fokus/roadmap/${id}/m/0`);
+  await page.getByRole("button", { name: "Start again" }).click();
+  await expect(page.getByText("Question 1 of 4")).toBeVisible();
+  await expect(page.locator(".quiz-opt.picked")).toHaveCount(0);
+  await answer(page, true);
+  await page.goto("/fokus/settings");
+  await page.getByRole("button", { name: "Sign out" }).first().click();
+  await expect(page).toHaveURL(/\/login/);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("fokus.checks.v1"))).toBeNull();
+});
+
+test("a pass that could not be saved is still there after the app was closed", async ({ page }) => {
+  const id = await openModule(page, ["Tables", "Keys"]);
+  await page.route(/\/toggle$/, (r) => r.fulfill({ status: 502, body: "" }));
+  await page.getByRole("button", { name: "Start the check" }).click();
+  for (let i = 0; i < 4; i++) {
+    await answer(page, true);
+    await goOn(page);
+  }
+  await expect(page.getByText("Your result is not saved yet.")).toBeVisible();
+  await page.unroute(/\/toggle$/);
+  await page.goto(`/fokus/roadmap/${id}/m/0`);
+  await page.getByRole("button", { name: "See my result" }).click();
+  await page.getByRole("button", { name: "Save my progress" }).click();
+  await expect(page.getByText("This module is done.")).toBeVisible();
+  expect(await doneOnServer(page, id)).toEqual([true, false]);
+});
+
+test("only a finished module is green, and the outline says which ones are done", async ({ page }) => {
+  const titles = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+  const id = await openModule(page, titles);
+  await page.evaluate((rid) => fetch(`/fokus/api/roadmaps/${rid}/toggle`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ index: 0 }) }), id);
+  await page.goto(`/fokus/roadmap/${id}`);
+  await expect(page.locator(".cell-step")).toHaveCount(9);
+  const colours = await page.locator(".cell-step").evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundColor));
+  // done, up next, and one colour for all the others
+  expect(new Set(colours.slice(2)).size).toBe(1);
+  expect(new Set(colours).size).toBe(3);
+  const outline = page.getByRole("navigation", { name: "Course contents" });
+  await expect(outline.getByRole("link", { name: "One Done" })).toBeVisible();
+  await expect(outline.getByRole("link", { name: "Two", exact: true })).toBeVisible();
+});

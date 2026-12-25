@@ -300,7 +300,7 @@ const RoadmapView = () => {
             to={`/roadmap/${roadmap.id}/m/${index}`}
             className={`timeline-row ${m.done ? "done" : ""} ${index === nextIndex ? "next" : ""}`}
           >
-            <span className={`cell-step cell-${(index % 8) + 1}`}>
+            <span className="cell-step">
               {m.done ? <IconCheck size={18} /> : index + 1}
             </span>
             <span className="timeline-card">

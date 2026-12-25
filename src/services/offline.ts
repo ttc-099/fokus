@@ -3,6 +3,7 @@
 // localStorage so it opens without a connection. videos and new checks still
 // need the internet.
 
+import { checkPlaces } from "./checkPlace";
 import type { Roadmap, RoadmapModule, User } from "./api";
 
 const KEY = "fokus.offline.v1";
@@ -100,10 +101,11 @@ export const cachedUser = {
 };
 
 // everything this device keeps belongs to one account. when it leaves, the saved copies,
-// the identity and the service worker's cached reads go too, so the next person on a
+// the unfinished checks, the identity and the service worker's cached reads go too, so the next person on a
 // shared phone never opens someone else's roadmaps
 export const forgetAccount = () => {
   offline.clearAll();
   cachedUser.clear();
+  checkPlaces.clearAll();
   navigator.serviceWorker?.controller?.postMessage({ type: "fokus-signout" });
 };

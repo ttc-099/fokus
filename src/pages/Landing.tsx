@@ -93,10 +93,9 @@ const PathDemo = () => {
         {demo.modules.map((title, i) => (
           <div
             key={`${demo.topic}-${i}`}
-            className={`lp-cell cell-${(i % 8) + 1} ${i < shown ? "in" : ""} ${i < checked ? "done" : ""}`}
+            className={`lp-cell ${i < shown ? "in" : ""} ${i < checked ? "done" : ""}`}
             style={{ transitionDelay: `${i * 20}ms` }}
           >
-            {/* the hue sits on the numbered step as a tonal node, the module name stays dark ink */}
             <span className="lp-cell-step">
               {i < checked ? <IconCheck size={16} /> : i + 1}
             </span>

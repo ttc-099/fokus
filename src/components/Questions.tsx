@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { QuizQuestion } from "../services/api";
+import { FIRST_SPOT, type Spot } from "../services/checkPlace";
 import { reveal } from "../services/scroll";
 import { IconCheck, IconClose } from "./icons";
 import Study from "./Study";
@@ -15,16 +16,19 @@ interface Props {
   // where a question comes from, when they are mixed
   about?: (index: number) => string;
   onAnswer?: (index: number, picked: number) => void;
+  // where to begin, and every step after that, for questions that can be left and taken up again
+  start?: Spot;
+  onMove?: (spot: Spot) => void;
   onClose: () => void;
   // the places of the questions answered rightly
   onDone: (right: number[]) => void;
 }
 
-const Questions = ({ questions, takeFocus = false, about, onAnswer, onClose, onDone }: Props) => {
-  const [at, setAt] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [checked, setChecked] = useState(false);
-  const [right, setRight] = useState<number[]>([]);
+const Questions = ({ questions, takeFocus = false, about, onAnswer, start = FIRST_SPOT, onMove, onClose, onDone }: Props) => {
+  const [at, setAt] = useState(start.at);
+  const [picked, setPicked] = useState(start.picked);
+  const [checked, setChecked] = useState(start.picked !== null);
+  const [right, setRight] = useState(start.right);
 
   const checkedAt = useRef(0);
   const box = useRef<HTMLDivElement>(null);
@@ -55,8 +59,10 @@ const Questions = ({ questions, takeFocus = false, about, onAnswer, onClose, onD
     if (picked === null) return;
     checkedAt.current = Date.now();
     setChecked(true);
-    if (good) setRight([...right, at]);
+    const now = good ? [...right, at] : right;
+    setRight(now);
     onAnswer?.(at, picked);
+    onMove?.({ at, picked, right: now });
   };
   const next = () => {
     // both buttons stand in one place, so the second tap of a double tap would skip the reason
@@ -68,6 +74,7 @@ const Questions = ({ questions, takeFocus = false, about, onAnswer, onClose, onD
     setPicked(null);
     setChecked(false);
     setAt(at + 1);
+    onMove?.({ at: at + 1, picked: null, right });
   };
 
   const progress = (

@@ -1,6 +1,6 @@
 // src/components/CourseSidebar.tsx
 // inside a roadmap the side column becomes the course outline: the topic,
-// then one row per module in its own hue, with the open module's videos
+// then one row per module, with the open module's videos
 // and its check listed under it, each with a type icon.
 
 import { Fragment, useEffect, useState } from "react";
@@ -81,9 +81,9 @@ const CourseSidebar = ({ roadmapId, activeIndex }: { roadmapId: number; activeIn
                   className={`course-sub ${m.done ? "done" : ""} ${i === activeIndex ? "current" : ""}`}
                   onClick={() => setOpen(false)}
                 >
-                  <span className={`course-dot cell-${(i % 8) + 1}`} aria-hidden="true" />
+                  <span className="course-dot" aria-hidden="true" />
                   <span className="course-sub-title">{m.title}</span>
-                  {m.done ? <span className="course-sub-check"><IconCheck size={14} /></span> : null}
+                  {m.done ? <span className="course-sub-check"><IconCheck size={14} /><span className="sr-only">Done</span></span> : null}
                 </Link>
 
                 {/* videos and the check of the module you are in */}

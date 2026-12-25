@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, type Roadmap, type SourceLink } from "../services/api";
 import { hasGuide, offline } from "../services/offline";
+import { checkPlaces } from "../services/checkPlace";
 import { useOpened } from "../services/opened";
 import { usePageTitle } from "../services/pageTitle";
 import { LoadError, PageLoadError } from "../components/LoadError";
@@ -227,6 +228,7 @@ const ModuleView = () => {
     setActionError("");
     try {
       setRoadmap(await api.setDone(roadmap.id, index, true));
+      checkPlaces.clear(roadmap.id, index);
       refreshSidebar();
       return true;
     } catch (err) {
@@ -240,7 +242,6 @@ const ModuleView = () => {
   // a check written earlier is already on the page and opens without the server
   const startQuiz = async () => {
     setQuizError("");
-    setPractice(m.done);
     if (hasQuiz) {
       openQuiz();
       return;
@@ -269,6 +270,31 @@ const ModuleView = () => {
   const hasQuiz = !!quiz && quiz.questions.length >= Math.max(1, quiz.pass ?? 2);
   // the number of questions is set per module, so the pass mark travels with the quiz
   const passMark = hasQuiz ? (quiz.pass ?? Math.max(2, Math.ceil(quiz.questions.length * 2 / 3))) : 0;
+  // a check that was left waits where it was, also a pass that could not be saved yet
+  const kept = hasQuiz ? checkPlaces.get(roadmap.id, index, quiz) : null;
+  const passedBefore = !!kept?.finished && kept.right.length >= passMark;
+  const place = passedBefore && m.done ? null : kept;
+  const passedUnsaved = passedBefore && !m.done;
+  const passCheck = () => {
+    setJustPassed(true);
+    setPractice(m.done);
+    if (m.done) checkPlaces.clear(roadmap.id, index);
+    else if (!cannotSave) markDone();
+  };
+  const startAgain = () => {
+    checkPlaces.clear(roadmap.id, index);
+    openQuiz();
+  };
+  const checkIntro = !place
+    ? m.done
+      ? "You have finished this module. You can take the check again for practice."
+      : "A few questions on what this module covered. Pass them and the module is marked as done."
+    : passedUnsaved
+      ? "You passed this check, but the result is not saved yet."
+      : place.finished
+        ? `You have ${place.right.length} of ${quiz!.questions.length} right. Go on with the ones you missed.`
+        : `You stopped at question ${place.spot.at + 1} of ${place.asked.length}${place.round > 1 ? " from the ones you missed" : ""}. Your answers are kept.`;
+
   // progress is kept on the server, so offline a module cannot be marked done
   const cannotSave = offlineMode && !m.done;
 
@@ -279,7 +305,7 @@ const ModuleView = () => {
   const sectionLink = (label: string) => `/roadmap/${roadmap.id}/m/${index}#${label.toLowerCase()}`;
 
   return (
-    <div className={`module-page cell-${(index % 8) + 1}`}>
+    <div className="module-page">
       <div className="module-topbar">
         <Link to={`/roadmap/${roadmap.id}`} className="btn-ghost module-back"><IconBack size={17} /><span className="module-back-topic">{roadmap.topic}</span></Link>
         <span className="module-count">Module {index + 1} of {total}, {doneCount} done</span>
@@ -405,7 +431,7 @@ const ModuleView = () => {
           <p className="content-loading" role="status"><span className="spinner" aria-hidden="true" /> Writing your questions...</p>
         ) : hasQuiz && quizOpen ? (
           <Quiz key={index} quiz={quiz} passMark={passMark} onClose={closeQuiz}
-                onPass={() => { setJustPassed(true); if (!cannotSave) markDone(); }}>
+                start={place} onMove={(next) => checkPlaces.save(roadmap.id, index, quiz, next)} onPass={passCheck}>
             {m.done ? (
               <>
                 <p>
@@ -427,15 +453,14 @@ const ModuleView = () => {
           </Quiz>
         ) : (
           <div className="quiz-intro-card">
-            <p className="quiz-intro">
-              {m.done
-                ? "You have finished this module. You can take the check again for practice."
-                : "A few questions on what this module covered. Pass them and the module is marked as done."}
-            </p>
+            <p className="quiz-intro">{checkIntro}</p>
             <div className="quiz-intro-actions">
               <button type="button" className={m.done ? "btn-outlined" : "btn-primary"} onClick={startQuiz}>
-                {m.done ? "Take the check again" : "Start the check"}
+                {passedUnsaved ? "See my result" : place ? "Continue the check" : m.done ? "Take the check again" : "Start the check"}
               </button>
+              {place && !passedUnsaved && (
+                <button type="button" className="btn-ghost" onClick={startAgain}>Start again</button>
+              )}
               {quizError && <p className="quiz-error" role="alert"><IconAlert size={15} /> {quizError}</p>}
             </div>
           </div>
