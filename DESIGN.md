@@ -7,7 +7,7 @@ A Google app for studying. The look is Material 3 in the Google theme, as in Goo
 - Reference points. Google Classroom for the course cards and the drawer navigation, Google Keep for the search bar and the tonal cards, Material 3 for every control and for the state layers.
 - Light theme is fixed. There are no dark tokens and no colour scheme switch, study time is daylight.
 - The system uses one accent and eight hues. Google blue is the accent for navigation, primary actions and links. Each roadmap has one hue, chosen by the learner or assigned by the app, which colours its continue card and its banners, including the banner of a module page. Each module also has a hue for its chip and track node.
-- Topic banners use the flat pale tone of their hue with near black text and one glossy 3D icon with a shadow in the same hue, with no gradient behind the icon. On a phone and in the picker, the icon sits above a centred title. On a wide screen, the title sits on the left and the icon on the right. The design reference is Airbnb, which places one 3D object above a bold title on a plain background. A banner never holds more than one icon. Banner icons are Fluent Emoji, and no other icon style is mixed into a banner.
+- Topic banners use the flat pale tone of their hue with near black text and one glossy 3D icon with a shadow in the same hue, with no gradient behind the icon. The text is always on the left and the icon on the right, as the owner requested. Both the roadmap page and the picker preview use this same banner. A title keeps its size until its longest word does not fit the line, then shrinks to that word, down to 17 px. On a phone, the icon also becomes smaller when a topic has a very long word. A banner never holds more than one icon. Banner icons are Fluent Emoji, and no other icon style is mixed into a banner.
 - Surfaces are flat. Cards sit on a pale canvas with a hairline border and no shadow until they lift.
 
 ## Tokens
@@ -39,6 +39,10 @@ On a wide screen, a 64 px top bar holds the brand and the account. Below it sits
 ## Components
 
 Buttons come in filled, tonal and outlined at 40 px. Chips are assist and filter chips at 32 px on desktop and 40 px on phones. Cards are 12 px radius with a hairline border and a state layer on hover. Fields are outlined with a floating label and a 44 px height on phones. Dialogs are 12 px radius with a scrim. Every control shows a 2 px focus ring in `--primary`.
+
+On a phone, buttons and the colours of the picker are at least 44 px high and wide, and chips are 40 px high. Text written by a learner or the model can contain a very long word, so every title and description may break inside a word before leaving its box.
+
+A new page takes keyboard focus. A dialog keeps focus inside itself, closes with Escape, and cannot be closed while saving or deleting. The dialogs of a roadmap page also close with the phone's back button.
 
 ## Motion
 

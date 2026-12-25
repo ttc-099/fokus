@@ -48,15 +48,23 @@ const Dashboard = () => {
   const [activityError, setActivityError] = useState(false);
   const [allWeeks, setAllWeeks] = useState(false); // a phone shows this week until asked for more
   const [review, setReview] = useState<Review | null>(null);
+  // the cards arrive together, so none of them pushes the page down under a thumb.
+  // a slow review holds the others up for a second and a half at most
+  const [asked, setAsked] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setAsked(true), 1500);
+    return () => clearTimeout(id);
+  }, []);
 
   const loadActivity = () => {
     setActivityError(false);
     api.activity().then(setActivity).catch(() => setActivityError(true));
   };
   // the review is an extra here: without an answer its card just stays away
-  const loadReview = () => { api.review().then(setReview).catch(() => setReview(null)); };
+  const loadReview = () => api.review().then(setReview).catch(() => setReview(null)).then(() => setAsked(true));
   useEffect(() => { loadActivity(); loadReview(); }, []);
 
+  const ready = asked && (roadmaps !== null || failed);
   const resume = roadmaps?.find((r) => r.done < r.total) ?? null;
   // a new learner has one thing to do here, so the page is that one thing
   const isNew = roadmaps?.length === 0 && !failed;
@@ -90,7 +98,7 @@ const Dashboard = () => {
         </p>
       )}
 
-      <div className={`dash-grid ${isNew ? "is-new" : ""} ${reviewReady ? "has-review" : ""}`}>
+      {!ready ? <p className="hint loading">Loading...</p> : <div className={`dash-grid ${isNew ? "is-new" : ""} ${reviewReady ? "has-review" : ""}`}>
         {resume && (
           <section className={`continue-card topic-banner ${hueOf(resume)}`} style={fitOf(resume.topic)} aria-label="Continue learning">
             <div className="continue-info">
@@ -196,7 +204,7 @@ const Dashboard = () => {
             <ul className="sr-only activity-days-text">
               {activeDays.length > 0
                 ? activeDays.map((day) => <li key={day.key}>{shortDay(day.key)}, {doneCount(day.count)}</li>)
-                : <li>No modules finished in {weeks.length === 1 ? "this week" : "these five weeks"}</li>}
+                : <li>No modules finished {weeks.length === 1 ? "this week" : "in these five weeks"}</li>}
             </ul>
             {phone && (
               <button type="button" className="btn-ghost activity-more" onClick={() => setAllWeeks(!allWeeks)}>
@@ -206,7 +214,7 @@ const Dashboard = () => {
             </>
           ) : null}
         </section>}
-      </div>
+      </div>}
     </div>
   );
 };

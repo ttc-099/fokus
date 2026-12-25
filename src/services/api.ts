@@ -283,9 +283,7 @@ export const api = {
     request<{ username: string }>("POST", "/auth/login", { username, password }),
   register: (username: string, password: string) =>
     request<{ username: string }>("POST", "/auth/register", { username, password }),
-  // a missing or expired session answers 401; signing out is still a success
-  logout: () => request<{ ok: boolean }>("POST", "/auth/logout")
-    .catch(() => ({ ok: true })),
+  logout: () => request<{ ok: boolean }>("POST", "/auth/logout"),
 
   // roadmaps
   listRoadmaps: () => request<RoadmapSummary[]>("GET", "/roadmaps").then((list) => list.map(named)),
@@ -305,8 +303,8 @@ export const api = {
   createRoadmap: (topic: string) => oneRoadmap("POST", "/roadmaps", { topic }),
   deleteRoadmap: (id: number) => request<{ ok: boolean }>("DELETE", `/roadmaps/${id}`),
   setLook: (id: number, look: Look) => oneRoadmap("POST", `/roadmaps/${id}/look`, look),
-  toggleModule: (id: number, index: number) =>
-    oneRoadmap("POST", `/roadmaps/${id}/toggle`, { index }),
+  setDone: (id: number, index: number, done: boolean) =>
+    oneRoadmap("POST", `/roadmaps/${id}/toggle`, { index, done }),
   moduleDetail: (id: number, index: number) =>
     oneRoadmap("POST", `/roadmaps/${id}/detail`, { index }),
   moduleResources: (id: number, index: number) =>

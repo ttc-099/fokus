@@ -27,4 +27,7 @@ export async function answer(page: Page, rightly: boolean) {
   await expect(page.locator(".quiz-why")).toContainText(rightly ? "Correct." : "Not quite.");
 }
 
-export const goOn = (page: Page) => page.getByRole("button", { name: /^(Next question|See my result)$/ }).click();
+export const goOn = async (page: Page) => {
+  await page.waitForTimeout(400); // a tap this soon after the answer counts as a double tap
+  await page.getByRole("button", { name: /^(Next question|See my result)$/ }).click();
+};

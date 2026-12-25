@@ -3,7 +3,12 @@
 // the pictures are Fluent Emoji by Microsoft (MIT, see public/icon-license.txt)
 
 const files = import.meta.glob<string>("../assets/icons/*.webp", { eager: true, query: "?url&no-inline", import: "default" });
-const pictures = Object.fromEntries(Object.entries(files).map(([path, url]) => [path.split("/").pop()!.replace(".webp", ""), url]));
+// 128 px copies for the picker and the rows, so 123 icons load quickly on a phone
+const smallFiles = import.meta.glob<string>("../assets/icons/small/*.webp", { eager: true, query: "?url&no-inline", import: "default" });
+const byName = (found: Record<string, string>) =>
+  Object.fromEntries(Object.entries(found).map(([path, url]) => [path.split("/").pop()!.replace(".webp", ""), url]));
+const pictures = byName(files);
+const smallPictures = byName(smallFiles);
 
 // grouped by kind, so the picker reads in an order
 const WORDS: Record<string, string> = {
@@ -143,7 +148,7 @@ const WORDS: Record<string, string> = {
 };
 
 export const ICONS = Object.keys(WORDS).filter((name) => pictures[name]);
-export const pictureOf = (name: string) => pictures[name];
+export const pictureOf = (name: string, small = false) => (small ? smallPictures : pictures)[name];
 export const nameOf = (icon: string) => icon[0].toUpperCase() + icon.slice(1).replaceAll("-", " ");
 
 // the length of the longest word of an icon that the text has, so "machine learning"

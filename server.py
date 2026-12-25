@@ -5,8 +5,10 @@
 # - GET  -> ./dist files, unknown extensionless paths fall back to index.html
 # no deps beyond the python stdlib; the groq key stays on the gateway
 
+import gzip
 import hashlib
 import hmac
+import io
 import json
 import os
 import random
@@ -16,6 +18,7 @@ import sqlite3
 import threading
 import time
 import traceback
+import unicodedata
 import urllib.parse
 import urllib.request
 from collections import defaultdict, deque
@@ -868,7 +871,7 @@ class Handler(SimpleHTTPRequestHandler):
             # log the real traceback, the browser only sees a generic 500
             self.log_error_to_file()
             try:
-                return self._json(500, {"error": "internal error"})
+                return self._json(500, {"error": "Something went wrong on our side. Try again in a moment."})
             except Exception:
                 pass
 
@@ -880,7 +883,7 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception:
             self.log_error_to_file()
             try:
-                return self._json(500, {"error": "internal error"})
+                return self._json(500, {"error": "Something went wrong on our side. Try again in a moment."})
             except Exception:
                 pass
 
@@ -966,7 +969,7 @@ class Handler(SimpleHTTPRequestHandler):
             with db() as c:
                 row = load_owned(c, user["id"], int(m.group(1)))
             if not row:
-                return self._json(404, {"error": "roadmap not found"})
+                return self._json(404, {"error": "This roadmap no longer exists."})
             return self._json(200, roadmap_json(row, admin=bool(user["is_admin"])))
         if path == "/api/review":
             user = session_user(self)
@@ -983,8 +986,9 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(401, {"error": "not signed in"})
             offset = self.clock_offset()
             days, week, total = {}, 0, None
-            now = time.time()
-            week_ago = now - 7 * 86400
+            # this week starts on the learner's own monday, as the calendar beside it does
+            today = int((time.time() + offset * 60) // 86400)  # days since thursday 1 january 1970
+            monday = (today - (today + 3) % 7) * 86400 - offset * 60
             with db() as c:
                 rows = c.execute("SELECT modules FROM roadmaps WHERE user_id = ?",
                                  (user["id"],)).fetchall()
@@ -996,7 +1000,7 @@ class Handler(SimpleHTTPRequestHandler):
                     day = time.strftime("%Y-%m-%d", time.gmtime(ts + offset * 60))
                     days[day] = days.get(day, 0) + 1
                     total = (total or 0) + 1
-                    if ts >= week_ago:
+                    if ts >= monday:
                         week += 1
             return self._json(200, {"days": days, "week": week, "total": total or 0})
         if path == "/api/metrics":
@@ -1204,7 +1208,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(400, {"error": "Your password needs at least 6 characters."})
         with db() as c:
             if path == "/api/auth/register":
-                existing = c.execute("SELECT id FROM users WHERE username = ?",
+                # OK_x and ok_x would be told apart by nobody
+                existing = c.execute("SELECT id FROM users WHERE username = ? COLLATE NOCASE",
                                      (username,)).fetchone()
                 if existing:
                     return self._json(409, {"error": "That username is taken. Try another one."})
@@ -1214,11 +1219,15 @@ class Handler(SimpleHTTPRequestHandler):
                                  1 if username.lower() in ADMIN_USERS else 0))
                 user_id = cur.lastrowid
             else:
-                row = c.execute("SELECT id, password_hash FROM users WHERE username = ?",
-                                (username,)).fetchone()
+                # a phone likes to start with a capital. the exact name goes first, because
+                # older accounts can differ in nothing but their capitals
+                rows = c.execute("SELECT id, username, password_hash FROM users "
+                                 "WHERE username = ? COLLATE NOCASE", (username,)).fetchall()
+                row = next((r for r in rows if r["username"] == username),
+                           rows[0] if len(rows) == 1 else None)
                 if not row or not verify_password(password, row["password_hash"]):
                     return self._json(401, {"error": "That username and password do not match."})
-                user_id = row["id"]
+                user_id, username = row["id"], row["username"]
         token = create_session(user_id)
         return self._json(200, {"username": username},
                           set_cookie=self._cookie(token))
@@ -1226,13 +1235,18 @@ class Handler(SimpleHTTPRequestHandler):
     def handle_create(self, user, body):
         # validate the topic, then spend one ai call on it
         topic = re.sub(r"\s+", " ", body.get("topic", "")).strip()[:80]
-        if not topic or not re.fullmatch(r"[\w\s&+\-'.(),]{2,80}", topic):
-            return self._json(400, {"error": "Use letters, numbers and simple punctuation in a topic, up to 80 characters."})
+        # vowel signs of hindi, thai and others are marks (M), not letters
+        refused = sorted({ch for ch in topic if not (ch.isalnum() or ch in " _&+-'’.(),#/:?!%"
+                                                     or unicodedata.category(ch)[0] == "M")})
+        if refused:
+            return self._json(400, {"error": f"A topic cannot contain {' '.join(refused[:5])} so take that out and try again."})
+        if len(topic) < 2 or not any(ch.isalnum() for ch in topic):
+            return self._json(400, {"error": "A topic needs a word of at least 2 characters."})
         # nonsense gate: refuse key spam before it reaches the ai
         ok, suggestions = topic_check(topic)
         if not ok:
             bump_counter("gate_rejections")
-            return self._json(422, {"error": "That doesn't look like a real topic",
+            return self._json(422, {"error": "We did not recognise that topic",
                                     "suggestions": suggestions})
         if not ai_allowed(self.client_ip()):
             return self._json(429, {"error": "You have asked for a lot at once. Wait about 10 minutes and try again."})
@@ -1274,7 +1288,7 @@ class Handler(SimpleHTTPRequestHandler):
                       (json.dumps({"icon": icon, "hue": hue}), roadmap_id, user["id"]))
             row = load_owned(c, user["id"], roadmap_id)
         if not row:
-            return self._json(404, {"error": "roadmap not found"})
+            return self._json(404, {"error": "This roadmap no longer exists."})
         return self._json(200, roadmap_json(row))
 
     def handle_module(self, user, roadmap_id, action, body):
@@ -1285,14 +1299,19 @@ class Handler(SimpleHTTPRequestHandler):
         with db() as c:
             row = load_owned(c, user["id"], roadmap_id)
         if not row:
-            return self._json(404, {"error": "roadmap not found"})
+            return self._json(404, {"error": "This roadmap no longer exists."})
         modules = json.loads(row["modules"])
         if index < 0 or index >= len(modules):
             return self._json(400, {"error": "invalid module index"})
 
         if action == "toggle":
-            # flip the done flag (and remember when) then save
+            # set the done flag (and remember when) then save. the app says what it wants,
+            # so a second tab or a repeated request never undoes the first. without a wish it flips
+            wanted = body.get("done")
+
             def flip(module):
+                if wanted is not None and bool(module.get("done")) == bool(wanted):
+                    return
                 module["done"] = not module.get("done")
                 if module["done"]:
                     module["doneAt"] = time.time()
@@ -1320,7 +1339,7 @@ class Handler(SimpleHTTPRequestHandler):
                         module["fullContent"] = None
             row = update_module(user["id"], roadmap_id, index, keep)
         if not row:
-            return self._json(404, {"error": "roadmap not found"})
+            return self._json(404, {"error": "This roadmap no longer exists."})
         return self._json(200, roadmap_json(row))
 
     def clock_offset(self):
@@ -1375,7 +1394,7 @@ class Handler(SimpleHTTPRequestHandler):
         with db() as c:
             row = load_owned(c, user["id"], roadmap_id)
             if not row:
-                return self._json(404, {"error": "roadmap not found"})
+                return self._json(404, {"error": "This roadmap no longer exists."})
             c.execute("DELETE FROM roadmaps WHERE id = ?", (roadmap_id,))
         return self._json(200, {"ok": True})
 
@@ -1405,6 +1424,24 @@ class Handler(SimpleHTTPRequestHandler):
             return os.path.join(DIST, "index.html")
         return candidate
 
+    def send_head(self):
+        # the script and the styles travel at about a third of their size. their names
+        # carry a hash, so each is packed once and kept
+        path = self.translate_path(self.path)
+        if (not self.strip_prefix(self.path).startswith("/assets/") or not path.endswith((".js", ".css"))
+                or "gzip" not in self.headers.get("Accept-Encoding", "") or not os.path.isfile(path)):
+            return super().send_head()
+        if path not in PACKED:
+            with open(path, "rb") as f:
+                PACKED[path] = gzip.compress(f.read())
+        self.send_response(200)
+        self.send_header("Content-Type", self.guess_type(path))
+        self.send_header("Content-Encoding", "gzip")
+        self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Content-Length", str(len(PACKED[path])))
+        self.end_headers()
+        return io.BytesIO(PACKED[path])
+
     def list_directory(self, path):
         self.send_error(404)
 
@@ -1422,6 +1459,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 SERVER_STARTED = time.time()
+PACKED = {}  # the built files as gzip, by path
 
 if __name__ == "__main__":
     init_db()

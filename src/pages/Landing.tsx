@@ -50,7 +50,7 @@ const DEMOS = [
       "Essential kitchen tools & prep",
       "Basic cooking techniques",
       "Ingredient knowledge & seasoning",
-      "Intermediate flavor building",
+      "Intermediate flavour building",
       "Advanced baking & pastry",
       "International cuisine mastery",
       "Professional kitchen management",
@@ -58,7 +58,8 @@ const DEMOS = [
   },
 ];
 
-// one tick every 160ms. each topic: reveal cells, check some off, hold, move on
+// one tick every 160ms: reveal the modules, check some off, and stop. a page that
+// never stops moving is hard to read beside
 const CYCLE = 34;
 const SHOW_AT = 1;   // tick when modules start appearing
 const CHECK_AT = 9;  // tick when the first module gets checked
@@ -71,12 +72,12 @@ const PathDemo = () => {
 
   useEffect(() => {
     if (reduced) return;
-    const id = setInterval(() => setTick((t) => t + 1), 160);
+    const id = setInterval(() => setTick((t) => Math.min(t + 1, CYCLE)), 160);
     return () => clearInterval(id);
   }, [reduced]);
 
-  const demo = reduced ? DEMOS[0] : DEMOS[Math.floor(tick / CYCLE) % DEMOS.length];
-  const local = reduced ? CYCLE : tick % CYCLE;
+  const demo = DEMOS[0];
+  const local = reduced ? CYCLE : tick;
   const total = demo.modules.length;
   const shown = reduced ? total : Math.max(0, Math.min(total, local - SHOW_AT + (local >= SHOW_AT ? 1 : 0)));
   const checked = reduced ? demo.done : Math.max(0, Math.min(demo.done, local - CHECK_AT));

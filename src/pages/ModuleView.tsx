@@ -2,7 +2,7 @@
 // one module as a guided player: watch the video, read the guide, pass the short
 // check. a pass marks the module done and offers the next one.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, type Roadmap, type SourceLink } from "../services/api";
 import { offline } from "../services/offline";
@@ -37,6 +37,9 @@ const ProseGuide = ({ text }: { text: string }) => (
     })}
   </div>
 );
+
+// who made a video and how long it takes. a search result can lack either
+const by = ({ channel, length }: { channel?: string; length?: string }) => [channel, length].filter(Boolean).join(", ");
 
 const ModuleView = () => {
   const { id, index: indexParam } = useParams();
@@ -77,6 +80,7 @@ const ModuleView = () => {
     api.getRoadmap(rid)
       .then((r) => { setRoadmap(r); setOfflineMode(false); })
       .catch((err) => {
+        if (err instanceof ApiError && err.status === 404) offline.remove(rid);
         const saved = offline.get(rid);
         if (saved) {
           setRoadmap(saved.roadmap);
@@ -95,8 +99,15 @@ const ModuleView = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(Number(id) !== roadmap?.id); }, [id, indexParam]);
 
+  // the module on the screen, and nothing once the page is left
+  const here = useRef<string | null>(null);
+  useEffect(() => {
+    here.current = `${id}/${index}`;
+    return () => { here.current = null; };
+  }, [id, index]);
+
   // every module opens with a clean check
-  useEffect(() => { setJustPassed(false); setQuizError(""); setDetailError(""); setResError(""); }, [indexParam]);
+  useEffect(() => { setJustPassed(false); setQuizLoading(false); setQuizError(""); setDetailError(""); setResError(""); }, [indexParam]);
 
   // the guide and the videos load side by side, so an answer can predate the other one's.
   // whatever is already on the page for a module stays when the newer copy lacks it
@@ -199,10 +210,11 @@ const ModuleView = () => {
       modules: roadmap.modules.map((x, i) => (i === index ? { ...x, done: !x.done } : x)),
     });
     try {
-      setRoadmap(await api.toggleModule(roadmap.id, index));
+      setRoadmap(await api.setDone(roadmap.id, index, !m.done));
       refreshSidebar();
-    } catch {
+    } catch (err) {
       load(false);
+      setActionError(err instanceof Error ? err.message : "The change could not be saved.");
     }
   };
 
@@ -210,13 +222,12 @@ const ModuleView = () => {
   const onward = isLast ? `/roadmap/${roadmap.id}` : `/roadmap/${roadmap.id}/m/${index + 1}`;
   const onwardLabel = isLast ? "Back to the roadmap" : `Continue to module ${index + 2}`;
 
-  // the server flips the mark, so this only ever runs for a module that is not done
   const markDone = async () => {
     if (m.done || saving) return true;
     setSaving(true);
     setActionError("");
     try {
-      setRoadmap(await api.toggleModule(roadmap.id, index));
+      setRoadmap(await api.setDone(roadmap.id, index, true));
       refreshSidebar();
       return true;
     } catch (err) {
@@ -236,14 +247,20 @@ const ModuleView = () => {
       return;
     }
     setQuizLoading(true);
+    // writing the questions takes a while, and whoever has moved on is not called back
+    const asked = here.current;
     try {
-      setRoadmap(await api.moduleQuiz(roadmap.id, index));
+      const next = await api.moduleQuiz(roadmap.id, index);
       refreshSidebar();
+      if (here.current !== asked) return;
+      setRoadmap(next);
       openQuiz();
-    } catch {
-      setQuizError("The check could not load right now. Try again, or mark the module as done yourself.");
+    } catch (err) {
+      if (here.current !== asked) return;
+      setQuizError(err instanceof ApiError && err.status === 429 ? err.message
+        : "The check could not load right now. Try again, or mark the module as done yourself.");
     } finally {
-      setQuizLoading(false);
+      if (here.current === asked) setQuizLoading(false);
     }
   };
 
@@ -275,10 +292,10 @@ const ModuleView = () => {
         </p>
       )}
 
-      <header className={`module-hero topic-banner ${hueOf(roadmap)} ${m.done ? "is-done" : ""}`}>
+      <header className={`module-hero topic-banner ${hueOf(roadmap)} ${m.done ? "is-done" : ""}`} style={fitOf(m.title)}>
         <div className="banner-words">
           <span className="module-hero-step">{m.done ? <IconCheck size={18} /> : index + 1}</span>
-          <h1 className="banner-title" style={fitOf(m.title)}>{m.title}</h1>
+          <h1 className="banner-title">{m.title}</h1>
         </div>
         <TopicIcon icon={lookOf(roadmap).icon} size={96} />
         <p>{m.content}</p>
@@ -313,6 +330,7 @@ const ModuleView = () => {
                 </div>
               )}
               <p className="video-title-line">{video0.title}</p>
+              <p className="video-by">{by(video0)}</p>
               <a className="video-now" href={`https://www.youtube.com/watch?v=${video0.id}`}
                  target="_blank" rel="noopener noreferrer">
                 {offlineMode ? <><IconPlay size={16} /> Play on YouTube</> : <>Watch on YouTube <IconExternal size={16} /></>}
@@ -323,7 +341,7 @@ const ModuleView = () => {
                     <a key={v.id} className="video-row" href={`https://www.youtube.com/watch?v=${v.id}`}
                        target="_blank" rel="noopener noreferrer">
                       <span className="video-row-title"><IconPlay size={14} /> {v.title}</span>
-                      <span className="video-row-channel">{v.channel}</span>
+                      <span className="video-row-channel">{by(v)}</span>
                       <span className="video-row-open" aria-hidden="true"><IconExternal size={16} /></span>
                     </a>
                   ))}

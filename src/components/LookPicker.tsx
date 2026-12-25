@@ -24,7 +24,7 @@ const LookPicker = ({ roadmap, onSave, onClose }: Props) => {
   const [error, setError] = useState("");
   const card = useRef<HTMLDivElement>(null);
   const leave = useRef(onClose);
-  useEffect(() => { leave.current = onClose; });
+  useEffect(() => { leave.current = busy ? () => {} : onClose; });
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -52,11 +52,11 @@ const LookPicker = ({ roadmap, onSave, onClose }: Props) => {
 
   return (
     <div className="dialog-wrap look-wrap">
-      <div className="dialog-backdrop" aria-hidden="true" onClick={onClose} />
+      <div className="dialog-backdrop" aria-hidden="true" onClick={() => leave.current()} />
       <div className="dialog-card look-card" role="dialog" aria-modal="true" aria-labelledby="look-title" tabIndex={-1} ref={card}>
         <div className="look-head">
           <h2 className="title-medium" id="look-title">Icon and colour</h2>
-          <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}><IconClose size={22} /></button>
+          <button type="button" className="icon-btn" aria-label="Close" onClick={onClose} disabled={busy}><IconClose size={22} /></button>
         </div>
 
         <TopicBanner preview topic={roadmap.topic} hue={`cell-${look.hue}`}
@@ -69,7 +69,7 @@ const LookPicker = ({ roadmap, onSave, onClose }: Props) => {
             <label key={name} className={`look-hue cell-${i + 1}`} title={name}>
               <input type="radio" name="hue" checked={look.hue === i + 1} onChange={() => setLook({ ...look, hue: i + 1 })} />
               <span className="sr-only">{name}</span>
-              {look.hue === i + 1 && <IconCheck size={18} />}
+              <span className="look-dot">{look.hue === i + 1 && <IconCheck size={18} />}</span>
             </label>
           ))}
         </fieldset>
@@ -78,7 +78,7 @@ const LookPicker = ({ roadmap, onSave, onClose }: Props) => {
                placeholder="Search icons, for example music" aria-label="Search icons" enterKeyHint="search" />
 
         {icons.length === 0 ? (
-          <p className="look-none" role="status">No icon matches that word.</p>
+          <p className="look-none" role="status">No icon matches. Try a simpler word, such as music.</p>
         ) : (
           <fieldset className="look-icons">
             <legend className="sr-only">Icon</legend>

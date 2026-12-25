@@ -23,7 +23,7 @@
 .banner-title {
   --size: 34px;
   font: 700 var(--size)/1.16 var(--font-title);
-  font-size: clamp(14px, calc(100cqi / (var(--longest) * 0.6)), var(--size));
+  font-size: clamp(17px, calc(100cqi / (var(--longest) * 0.6)), var(--size));
   letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -114,7 +114,7 @@
   transition: background-color 0.2s var(--ease);
 }
 
-.look-card .banner-title {
+.look-card .roadmap-head-main .banner-title {
   --size: 28px;
 }
 
@@ -144,20 +144,27 @@
 }
 
 .look-hues {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  margin-inline: -4px; /* the first circle starts where the banner does */
 }
 
 .look-hue {
   position: relative;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.look-dot {
+  display: grid;
+  place-items: center;
+  width: min(36px, 100% - 10px);
+  aspect-ratio: 1;
   border-radius: 50%;
   background: var(--hue);
   color: var(--hue-ink);
-  cursor: pointer;
 }
 
 .look-hue input,
@@ -171,11 +178,11 @@
   cursor: pointer;
 }
 
-.look-hue:has(:checked) {
+.look-hue:has(:checked) .look-dot {
   box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--hue);
 }
 
-.look-hue:has(:focus-visible),
+.look-hue:has(:focus-visible) .look-dot,
 .look-icon:has(:focus-visible) {
   outline: 2px solid var(--primary);
   outline-offset: 3px;
@@ -262,7 +269,7 @@
     height: 48px;
   }
 
-  .look-card .banner-title {
+  .look-card .roadmap-head-main .banner-title {
     --size: 18px;
     white-space: nowrap;
     overflow: hidden;
@@ -272,5 +279,33 @@
   .look-card .roadmap-progress-line,
   .look-card .roadmap-bar {
     display: none;
+  }
+}
+
+/* windows with its own high contrast colours paints every background the same, so what is
+   picked, done or a colour in itself needs a border or its real colour */
+@media (forced-colors: active) {
+  .look-dot,
+  .activity-day,
+  .course-dot,
+  .side-dot,
+  .progress-fill {
+    forced-color-adjust: none;
+  }
+
+  .progress-bar,
+  .topic-banner {
+    border: 1px solid CanvasText;
+  }
+
+  .look-icon:has(:checked),
+  .quiz-opt.picked,
+  .quiz-opt.correct {
+    border: 3px solid Highlight;
+  }
+
+  .look-hue:has(:checked) .look-dot {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
   }
 }

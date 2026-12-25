@@ -9,6 +9,7 @@ import { offline, savedLabel } from "../services/offline";
 import { dayFirst } from "../services/format";
 import { IconBack, IconBookmark, IconCheck, IconChevron, IconEdit, IconTrash } from "../components/icons";
 import { roadmapsChanged } from "../services/events";
+import { useOpened } from "../services/opened";
 import { usePageTitle } from "../services/pageTitle";
 import { usePhone } from "../services/screen";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -31,9 +32,9 @@ const RoadmapView = () => {
   const [offlineCopy, setOfflineCopy] = useState<{ savedAt: number } | null>(null);
   const [fromCache, setFromCache] = useState(false);
   const [actionError, setActionError] = useState("");
-  const [asking, setAsking] = useState(false); // the delete dialog is open
+  const asking = useOpened("delete"); // the delete dialog
   const [deleting, setDeleting] = useState(false);
-  const [dressing, setDressing] = useState(false); // the icon and colour picker is open
+  const dressing = useOpened("look"); // the icon and colour picker
   usePageTitle(roadmap?.topic);
 
   // fetch the roadmap whenever the id in the url changes; fall back to a saved copy.
@@ -47,6 +48,8 @@ const RoadmapView = () => {
     api.getRoadmap(rid)
       .then(setRoadmap)
       .catch((err) => {
+        // gone for good, so a copy kept here goes too
+        if (err instanceof ApiError && err.status === 404) offline.remove(rid);
         const saved = offline.get(rid);
         if (saved) {
           setRoadmap(saved.roadmap);
@@ -88,11 +91,11 @@ const RoadmapView = () => {
       // the offline copy goes with it, so a deleted roadmap never reappears
       offline.remove(roadmap.id);
       roadmapsChanged();
-      navigate("/");
+      navigate("/", { replace: true });
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "The roadmap could not be deleted");
       setDeleting(false);
-      setAsking(false);
+      asking.close();
     }
   };
 
@@ -135,26 +138,26 @@ const RoadmapView = () => {
                     aria-label="Save this roadmap offline">
               <IconBookmark size={16} /><span className="action-text">{offlineCopy ? "Saved" : "Save offline"}</span>
             </button>
-            <button type="button" className="btn-danger-ghost action-icon" onClick={() => setAsking(true)} disabled={deleting}
+            <button type="button" className="btn-danger-ghost action-icon" onClick={() => asking.open()} disabled={deleting}
                     title="Delete roadmap" aria-label="Delete this roadmap">
               <IconTrash size={17} /><span className="action-text">Delete</span>
             </button>
           </span>
         </div>
         {actionError && <p className="error-text" role="alert">{actionError}</p>}
-        {asking && (
+        {asking.isOpen && (
           <ConfirmDialog title="Delete roadmap" message={`Delete the roadmap "${roadmap.topic}"? This cannot be undone.`}
-                         busy={deleting} onConfirm={remove} onCancel={() => setAsking(false)} />
+                         busy={deleting} onConfirm={remove} onCancel={asking.close} />
         )}
-        {dressing && (
-          <LookPicker roadmap={roadmap} onClose={() => setDressing(false)}
+        {dressing.isOpen && !fromCache && (
+          <LookPicker roadmap={roadmap} onClose={dressing.close}
                       onSave={async (look) => { setRoadmap(await api.setLook(roadmap.id, look)); roadmapsChanged(); }} />
         )}
         <div className="roadmap-head">
           <TopicBanner topic={roadmap.topic} done={doneCount} total={total} hue={hueOf(roadmap)}
             facts={`Started ${dayFirst(roadmap.createdAt)}${finishedAt > 0 ? `, finished ${dayFirst(finishedAt)}` : ""}`}
             icon={fromCache ? <TopicIcon icon={lookOf(roadmap).icon} size={152} /> : (
-              <button type="button" className="look-open" onClick={() => setDressing(true)} aria-label="Change the icon and colour" title="Change the icon and colour">
+              <button type="button" className="look-open" onClick={dressing.open} aria-label="Change the icon and colour" title="Change the icon and colour">
                 <TopicIcon icon={lookOf(roadmap).icon} size={152} />
                 <span className="look-pen"><IconEdit size={16} /></span>
               </button>
@@ -174,7 +177,7 @@ const RoadmapView = () => {
           <h2 className="title-medium" id="finish-title">You finished this roadmap</h2>
           <p>Every module below stays open, and you can take any check again for practice.</p>
           <div className="finish-actions">
-            <Link to="/" className="btn-primary">Learn something new</Link>
+            <Link to={phone ? "/new" : "/"} className="btn-primary">Learn something new</Link>
             <Link to={`/roadmap/${roadmap.id}/m/0`} className="btn-outlined">Review from module 1</Link>
           </div>
         </section>

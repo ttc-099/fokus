@@ -1,7 +1,7 @@
 // src/services/scroll.ts
 // where the page stands after something changes on it
 
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 
 // brings something into view, at once for people who asked for less motion
@@ -15,8 +15,12 @@ export const reveal = (el: Element | null, block: ScrollLogicalPosition) => {
 export const useTopOnNewPage = () => {
   const { pathname, hash } = useLocation();
   const how = useNavigationType();
+  const from = useRef(pathname);
   useLayoutEffect(() => {
     if (how !== "POP" && !hash) window.scrollTo(0, 0);
+    // the keyboard and a screen reader start in the new page too, not on the link that is gone
+    if (from.current !== pathname) document.getElementById("main")?.focus({ preventScroll: true });
+    from.current = pathname;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 };

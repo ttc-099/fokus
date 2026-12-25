@@ -26,6 +26,7 @@ const Questions = ({ questions, takeFocus = false, about, onAnswer, onClose, onD
   const [checked, setChecked] = useState(false);
   const [right, setRight] = useState<number[]>([]);
 
+  const checkedAt = useRef(0);
   const box = useRef<HTMLDivElement>(null);
   const options = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
@@ -52,11 +53,14 @@ const Questions = ({ questions, takeFocus = false, about, onAnswer, onClose, onD
 
   const check = () => {
     if (picked === null) return;
+    checkedAt.current = Date.now();
     setChecked(true);
     if (good) setRight([...right, at]);
     onAnswer?.(at, picked);
   };
   const next = () => {
+    // both buttons stand in one place, so the second tap of a double tap would skip the reason
+    if (Date.now() - checkedAt.current < 400) return;
     if (isLast) {
       onDone(right);
       return;

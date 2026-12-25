@@ -61,6 +61,31 @@
     gap: 16px;
   }
 
+  /* a thumb needs 44 px, a mouse does not */
+  .app-shell .icon-btn,
+  .study .icon-btn,
+  .look-card .icon-btn,
+  .auth-card .icon-btn,
+  .roadmap-actions .action-icon,
+  .roadmap-header-row .roadmap-back,
+  .page-bar .avatar {
+    width: 44px;
+    height: 44px;
+  }
+  .app-shell .btn-primary,
+  .app-shell .btn-outlined,
+  .app-shell .btn-secondary,
+  .app-shell .btn-ghost,
+  .app-shell .video-now {
+    min-height: 44px;
+  }
+  .dash-section-head a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   /* ---------- the title a page starts with ---------- */
   .app-shell .page-title,
   .dash .headline-small {
@@ -77,7 +102,7 @@
     --size: 30px;
   }
   .roadmap-head-main .topic-icon {
-    width: clamp(88px, calc((26 - var(--longest)) * 10px), 120px); /* a long word needs the room */
+    width: clamp(64px, calc((26 - var(--longest)) * 10px), 120px); /* a long word needs the room */
     height: auto;
   }
 
@@ -215,7 +240,7 @@
   }
   .continue-card .topic-icon {
     grid-row: 1;
-    width: clamp(88px, calc((26 - var(--longest)) * 10px), 120px); /* a long word needs the room */
+    width: clamp(64px, calc((26 - var(--longest)) * 10px), 120px); /* a long word needs the room */
     height: auto;
   }
   .continue-card::before {
@@ -340,6 +365,7 @@
     min-width: 0;
   }
   .row-topic {
+    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -562,8 +588,8 @@
     padding: 20px 16px 20px 20px;
   }
   .module-hero .topic-icon {
-    width: 88px;
-    height: 88px;
+    width: clamp(64px, calc((26 - var(--longest)) * 10px), 88px);
+    height: auto;
   }
 
   /* ---------- the daily review before it starts ---------- */

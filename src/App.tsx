@@ -19,6 +19,7 @@ import Landing from "./pages/Landing";
 import { api, ApiError, AuthContext, type User } from "./services/api";
 import { cachedUser, forgetAccount } from "./services/offline";
 import { usePageTitle } from "./services/pageTitle";
+import { finishSignOut } from "./services/session";
 import { safeNext, withNext } from "./services/next";
 
 const NotFound = () => {
@@ -39,7 +40,7 @@ function App() {
   const location = useLocation();
 
   useEffect(() => {
-    api.me()
+    finishSignOut().then((out) => out ? Promise.reject(new ApiError("signed out", 401)) : api.me())
       .then((u) => {
         setUser(u);
         cachedUser.save(u);

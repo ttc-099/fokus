@@ -147,7 +147,7 @@ test("signing out leaves nothing of the account on the device", async ({ page })
   await page.getByRole("button", { name: "Sign out" }).first().click();
   await expect(page).toHaveURL(/\/login/);
   await expect.poll(cachedReads).toEqual([]);
-  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("fokus.")))).toEqual([]);
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("fokus.")))).toEqual([]);
 });
 
 test("closing the topic check hands the keyboard back to the topic box", async ({ page }) => {

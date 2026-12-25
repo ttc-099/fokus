@@ -4,6 +4,7 @@
 
 Every test drives the real server over HTTP on a free port with an empty database.
 """
+import gzip
 import http.server
 import importlib.util
 import json
@@ -13,6 +14,7 @@ import tempfile
 import threading
 import time
 import unittest
+import unittest.mock
 import urllib.error
 import urllib.request
 
@@ -285,6 +287,53 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(self.call(path + "/look", bad)[0], 400)
         self.assertEqual(self.call("/api/roadmaps/9999/look", look)[0], 404)
         self.assertEqual(self.call(path)[1]["look"], look)
+
+    def test_saying_done_twice_keeps_it_done(self):
+        path = f"/api/roadmaps/{self.roadmap}/toggle"
+        first = self.call(path, {"index": 0, "done": True})[1]["modules"][0]
+        again = self.call(path, {"index": 0, "done": True})[1]["modules"][0]
+        self.assertTrue(first["done"] and again["done"])
+        self.assertEqual(first["doneAt"], again["doneAt"])
+        self.assertFalse(self.call(path, {"index": 0, "done": False})[1]["modules"][0]["done"])
+
+    def test_a_name_is_the_same_with_other_capitals(self):
+        self.assertEqual(self.call("/api/auth/register", {"username": "Learner", "password": "secret2"})[0], 409)
+        self.assertEqual(self.call("/api/auth/login", {"username": "LEARNER", "password": "secret1"}),
+                         (200, {"username": "learner"}))
+        # two older accounts that differ only in capitals each keep their own
+        with self.server.db() as c:
+            c.execute("INSERT INTO users (username, password_hash, created_at, is_admin) VALUES (?,?,?,0)",
+                      ("LearneR", self.server.hash_password("secret3"), time.time()))
+        for name, password, status in (("learner", "secret1", 200), ("LearneR", "secret3", 200),
+                                       ("LearneR", "secret1", 401), ("LEARNER", "secret1", 401)):
+            self.assertEqual(self.call("/api/auth/login", {"username": name, "password": password})[0], status)
+
+    def test_built_files_are_packed_for_browsers_that_ask(self):
+        with self.request("/assets/app-1a2b.js", headers={"Accept-Encoding": "gzip"}) as res:
+            self.assertEqual(res.headers["Content-Encoding"], "gzip")
+            self.assertIn("immutable", res.headers["Cache-Control"])
+            self.assertEqual(gzip.decompress(res.read()), b"x")
+        with self.request("/assets/app-1a2b.js") as res:
+            self.assertIsNone(res.headers["Content-Encoding"])
+            self.assertEqual(res.read(), b"x")
+
+    def test_the_week_starts_on_monday(self):
+        now = time.time()
+        today = int(now // 86400)
+        monday = (today - (today + 3) % 7) * 86400
+        for when, count in ((monday - 60, 0), (min(monday + 60, now), 1)):
+            with self.server.db() as c:
+                c.execute("UPDATE roadmaps SET modules = ? WHERE id = ?",
+                          (json.dumps([{"title": "One", "done": True, "doneAt": when}]), self.roadmap))
+            self.assertEqual(self.call("/api/activity?offset=0")[1]["week"], count)
+
+    def test_topics_with_signs_and_vowel_marks_are_accepted(self):
+        with unittest.mock.patch.object(self.server, "topic_check", return_value=(False, [])):
+            for topic in ("C#", "AC/DC", "What is love?", "हिन्दी"):
+                self.assertEqual(self.call("/api/roadmaps", {"topic": topic})[0], 422, topic)
+        status, said = self.call("/api/roadmaps", {"topic": "<b>python</b>"})
+        self.assertEqual(status, 400)
+        self.assertIn("< >", said["error"])
 
     def test_admin_figures_count_learners_and_recent_spend(self):
         def trace(tokens):

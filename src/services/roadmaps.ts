@@ -39,7 +39,12 @@ export const useRoadmaps = () => {
         setOfflineOnly(true);
       });
   };
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+    // a roadmap can be finished in the background after its learner has gone elsewhere
+    window.addEventListener("fokus:roadmap-updated", load);
+    return () => window.removeEventListener("fokus:roadmap-updated", load);
+  }, []);
 
   const forget = (id: number) => setList((now) => now && now.filter((r) => r.id !== id));
   return { roadmaps: list && inOrder(list), failed, offlineOnly, load, forget };

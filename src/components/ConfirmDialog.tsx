@@ -18,9 +18,9 @@ const ConfirmDialog = ({ title, message, confirmLabel = "Delete", busy = false, 
   const card = useRef<HTMLDivElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const id = useId();
-  // the page passes a new function on every render; the listener must not restart with it
+  // once the deletion runs there is nothing left to cancel. the page passes a new function on every render; the listener must not restart with it
   const leave = useRef(onCancel);
-  useEffect(() => { leave.current = onCancel; });
+  useEffect(() => { leave.current = busy ? () => {} : onCancel; });
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -36,13 +36,13 @@ const ConfirmDialog = ({ title, message, confirmLabel = "Delete", busy = false, 
 
   return (
     <div className="dialog-wrap">
-      <div className="dialog-backdrop" aria-hidden="true" onClick={onCancel} />
+      <div className="dialog-backdrop" aria-hidden="true" onClick={() => leave.current()} />
       <div className="dialog-card" role="alertdialog" aria-modal="true" ref={card}
            aria-labelledby={`${id}-title`} aria-describedby={`${id}-message`}>
         <h2 className="title-medium" id={`${id}-title`}>{title}</h2>
         <p id={`${id}-message`}>{message}</p>
         <div className="dialog-actions">
-          <button type="button" className="btn-ghost" ref={cancel} onClick={onCancel}>Cancel</button>
+          <button type="button" className="btn-ghost" ref={cancel} onClick={onCancel} disabled={busy}>Cancel</button>
           <button type="button" className="btn-danger" onClick={onConfirm} disabled={busy}>
             {busy ? "Deleting..." : confirmLabel}
           </button>

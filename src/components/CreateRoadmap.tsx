@@ -11,7 +11,7 @@ import { suited } from "../services/icons";
 import { IconPlus } from "./icons";
 import TopicIcon from "./TopicIcon";
 
-const SUGGESTIONS = ["watercolor painting", "guitar basics", "chess openings", "sourdough baking"];
+const SUGGESTIONS = ["watercolour painting", "guitar basics", "chess openings", "sourdough baking"];
 
 const CreateRoadmap = ({ placeholder }: { placeholder: string }) => {
   const navigate = useNavigate();
@@ -27,6 +27,11 @@ const CreateRoadmap = ({ placeholder }: { placeholder: string }) => {
   const [gate, setGate] = useState<{ message: string; suggestions: string[] } | null>(null);
   const gatePanel = useRef<HTMLDivElement>(null);
   const topicBox = useRef<HTMLInputElement>(null);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => { here.current = false; };
+  }, []);
 
   // the topic check panel holds the keyboard until it is answered, then the box has it back
   const closeGate = () => {
@@ -56,7 +61,8 @@ const CreateRoadmap = ({ placeholder }: { placeholder: string }) => {
     try {
       const roadmap = await api.createRoadmap(topicToUse);
       roadmapsChanged();
-      navigate(`/roadmap/${roadmap.id}`);
+      // whoever has gone elsewhere in the meantime stays there, and finds it in the list
+      if (here.current) navigate(`/roadmap/${roadmap.id}`);
     } catch (err) {
       // refusals with suggestions open the did-you-mean panel
       if (err instanceof ApiError && err.suggestions) {
@@ -78,7 +84,7 @@ const CreateRoadmap = ({ placeholder }: { placeholder: string }) => {
     try {
       const check = await api.validateTopic(trimmed);
       if (!check.ok) {
-        setGate({ message: "That does not look like a real topic", suggestions: check.suggestions });
+        setGate({ message: "We did not recognise that topic", suggestions: check.suggestions });
         setPhase("idle");
         return;
       }
@@ -97,7 +103,8 @@ const CreateRoadmap = ({ placeholder }: { placeholder: string }) => {
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           placeholder={placeholder}
-          disabled={busy}
+          readOnly={busy}
+          maxLength={80}
           aria-label="Topic to learn"
         />
         <button type="submit" className="btn-primary" disabled={busy || topic.trim().length < 2}>

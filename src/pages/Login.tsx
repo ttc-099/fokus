@@ -7,6 +7,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, useAuth } from "../services/api";
 import { safeNext } from "../services/next";
 import { usePageTitle } from "../services/pageTitle";
+import { signedIn } from "../services/session";
 import { IconBack, IconCheck, IconEye, IconEyeOff } from "../components/icons";
 
 const Login = () => {
@@ -44,21 +45,32 @@ const Login = () => {
     if (busy) return;
     setError("");
     setBusy(true);
+    let made = false; // the account exists, whatever happens after
     try {
       if (mode === "signin") {
         await api.login(username, password);
       } else {
         await api.register(username, password);
+        made = true;
       }
+      signedIn();
       setUser(await api.me());
       navigate(next);
     } catch (err) {
+      if (made) {
+        pick("signin");
+        setError("Your account is ready, but the server did not answer. Sign in to go on.");
+        return;
+      }
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setBusy(false);
     }
   };
 
+  // only the field at fault turns red. a wrong pair is about both
+  const blames = (field: "username" | "password") =>
+    (new RegExp(field, "i").test(error) || undefined);
   // a field points at the error when there is one, and at its rule while an account is made
   const described = (rule: string) =>
     [error && "auth-error", mode === "register" && rule].filter(Boolean).join(" ") || undefined;
@@ -106,8 +118,11 @@ const Login = () => {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               placeholder="3-24 letters, numbers or _"
-              aria-invalid={error ? true : undefined}
+              aria-invalid={blames("username")}
               aria-describedby={described("username-rule")}
             />
             <label htmlFor="username">Username</label>
@@ -123,7 +138,7 @@ const Login = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
                 placeholder="At least 6 characters"
-                aria-invalid={error ? true : undefined}
+                aria-invalid={blames("password")}
                 aria-describedby={described("password-rule")}
               />
               <label htmlFor="password">Password</label>
