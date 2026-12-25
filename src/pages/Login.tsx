@@ -3,7 +3,7 @@
 // (a protected route sends visitors here with ?next=) or on the dashboard
 
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, useAuth } from "../services/api";
 import { safeNext } from "../services/next";
 import { IconCheck, IconEye, IconEyeOff } from "../components/icons";
@@ -23,6 +23,16 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const pick = (next: "signin" | "register") => { setMode(next); setError(""); };
+  // the arrow keys move between the two tabs, and only the chosen one is a tab stop
+  const onTabKey = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const next = mode === "signin" ? "register" : "signin";
+    pick(next);
+    document.getElementById(`tab-${next}`)?.focus();
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,20 +57,22 @@ const Login = () => {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <div className="auth-brand">
+        <Link to="/" className="auth-brand" aria-label="FOKUS home">
           <span className="brand-mark" aria-hidden="true">F</span>
           <span className="brand-name">FOKUS</span>
-        </div>
+        </Link>
         <div className="auth-head">
           <h1 className="auth-title">Welcome</h1>
-          <p className="auth-sub">Sign in to continue to FOKUS</p>
+          <p className="auth-sub">
+            {mode === "signin" ? "Sign in to continue to FOKUS" : "Create an account to save your roadmaps"}
+          </p>
         </div>
 
-        <div className="auth-tabs" role="tablist" aria-label="Sign in or create an account">
+        <div className="auth-tabs" role="tablist" aria-label="Sign in or create an account" onKeyDown={onTabKey}>
           <button
             id="tab-signin" role="tab" aria-selected={mode === "signin"} aria-controls="auth-panel"
             className={`auth-tab ${mode === "signin" ? "active" : ""}`}
-            onClick={() => { setMode("signin"); setError(""); }}
+            onClick={() => pick("signin")} tabIndex={mode === "signin" ? 0 : -1}
             type="button"
           >
             {mode === "signin" && <IconCheck size={18} />}
@@ -69,7 +81,7 @@ const Login = () => {
           <button
             id="tab-register" role="tab" aria-selected={mode === "register"} aria-controls="auth-panel"
             className={`auth-tab ${mode === "register" ? "active" : ""}`}
-            onClick={() => { setMode("register"); setError(""); }}
+            onClick={() => pick("register")} tabIndex={mode === "register" ? 0 : -1}
             type="button"
           >
             {mode === "register" && <IconCheck size={18} />}
@@ -85,9 +97,12 @@ const Login = () => {
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
               placeholder="3-24 letters, numbers or _"
+              aria-describedby={mode === "register" ? "username-rule" : undefined}
             />
             <label htmlFor="username">Username</label>
           </div>
+          {/* the placeholders go once typing starts, the rules for a new account do not */}
+          {mode === "register" && <p className="field-rule" id="username-rule">3 to 24 letters, numbers or underscores</p>}
           <div className="o-field">
             <div className="pass-wrap">
               <input
@@ -97,6 +112,7 @@ const Login = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
                 placeholder="At least 6 characters"
+                aria-describedby={mode === "register" ? "password-rule" : undefined}
               />
               <label htmlFor="password">Password</label>
               <button
@@ -110,6 +126,7 @@ const Login = () => {
               </button>
             </div>
           </div>
+          {mode === "register" && <p className="field-rule" id="password-rule">At least 6 characters</p>}
 
           {error && <p className="error-text" role="alert">{error}</p>}
 

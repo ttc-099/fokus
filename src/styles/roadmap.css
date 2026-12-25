@@ -127,7 +127,8 @@
   transform: rotate(90deg);
   transition: transform 0.2s var(--ease);
 }
-.trace-toggle[aria-expanded="true"] .trace-caret svg {
+.trace-toggle[aria-expanded="true"] .trace-caret svg,
+.admin-user-toggle[aria-expanded="true"] .trace-caret svg {
   transform: rotate(-90deg);
 }
 .trace-body {

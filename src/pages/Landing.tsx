@@ -93,7 +93,7 @@ const PathDemo = () => {
           >
             {/* the hue sits on the numbered step as a tonal node, the module name stays dark ink */}
             <span className="lp-cell-step">
-              {i < checked ? <IconCheck size={16} /> : String(i + 1).padStart(2, "0")}
+              {i < checked ? <IconCheck size={16} /> : i + 1}
             </span>
             <span className="lp-cell-name">{title}</span>
           </div>

@@ -13,7 +13,7 @@ GENERATION=1 npx playwright test    # adds the real generation flows, spends Gro
 
 Set `FOKUS_TEST_PORT` to move the instance port and `FOKUS_TEST_ADMIN` to change the admin username (default `demoiro`). The instance gets its own settings file with that name in it, so the admin tests run on any machine and never read the live settings. The generation tests take the model key from `GROQ_API_KEY`, or from `/opt/data/.env` on the gateway.
 
-GitHub Actions runs lint, the build and the default suite on every push to `main` and on every pull request.
+GitHub Actions runs the backend tests in `tests/`, lint, the build and the default suite on every push to `main` and on every pull request.
 
 ## What is covered
 

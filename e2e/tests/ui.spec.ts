@@ -32,6 +32,17 @@ test.describe("signed out", () => {
     await expect(page).not.toHaveURL(/dashboard|roadmap/);
   });
 
+  test("the arrow keys switch the tabs, and a new account keeps its rules in view", async ({ page }) => {
+    await page.goto(ui.login);
+    await page.getByRole("tab", { name: "Sign in" }).focus();
+    await page.keyboard.press("ArrowRight");
+    const create = page.getByRole("tab", { name: "Create account" });
+    await expect(create).toBeFocused();
+    await expect(create).toHaveAttribute("aria-selected", "true");
+    await page.getByLabel("Username").fill("someone");
+    await expect(page.getByText("3 to 24 letters, numbers or underscores")).toBeVisible();
+  });
+
   test("a visitor on a protected route is sent to the form, remembering where they were going", async ({ page }) => {
     for (const path of [ui.roadmap(1), "/fokus/roadmap/1/m/0", "/fokus/settings", "/fokus/admin"]) {
       await page.goto(path);
@@ -106,6 +117,22 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(/\/roadmap\/\d+/);
     await expect(page.locator(".cell-name")).toHaveText(["Folding the base", "The crane", "Reading diagrams"]);
     await expect(page.locator(".row-state.next")).toHaveText("Up next");
+  });
+
+  test("a long topic never pushes the progress counts out of the side menu", async ({ page }) => {
+    const api = await apiClient(apiBase);
+    const name = uniqueName("pw_side");
+    await signUp(api, name);
+    await seedRoadmap(name, "Introduction to database systems and structured queries", ["One", "Two", "Three", "Four", "Five"]);
+    await api.dispose();
+    await page.goto(ui.login);
+    await page.getByPlaceholder("3-24 letters, numbers or _").fill(name);
+    await page.getByPlaceholder("At least 6 characters").fill("pw-pass-123");
+    await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+    const count = page.locator(".sidebar .side-roadmap-count");
+    await expect(count).toHaveText("0/5");
+    const [countBox, sidebarBox] = [await count.boundingBox(), await page.locator(".sidebar").boundingBox()];
+    expect(countBox!.x + countBox!.width).toBeLessThanOrEqual(sidebarBox!.x + sidebarBox!.width);
   });
 
   test("nonsense in the create box opens the did-you-mean panel and creates nothing", async ({ page }) => {

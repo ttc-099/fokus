@@ -229,7 +229,8 @@ export const api = {
   listRoadmaps: () => request<RoadmapSummary[]>("GET", "/roadmaps"),
   validateTopic: (topic: string) =>
     request<{ ok: boolean; suggestions: string[] }>("POST", "/validate-topic", { topic }),
-  activity: () => request<Activity>("GET", "/activity"),
+  // the server groups finished modules by the learner's own calendar day
+  activity: () => request<Activity>("GET", `/activity?offset=${-new Date().getTimezoneOffset()}`),
   metrics: () => request<EngineMetrics>("GET", "/metrics"),
   adminStats: () => request<AdminStats>("GET", "/admin/stats"),
   adminUsers: () => request<AdminUser[]>("GET", "/admin/users"),

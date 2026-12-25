@@ -6,7 +6,8 @@
 import { Fragment, useEffect, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { api, useAuth, type AdminRoadmapRow, type AdminStats, type AdminUser } from "../services/api";
-import { ago, csvCell, dayFirst } from "../services/format";
+import { IconNext } from "../components/icons";
+import { ago, csvCell, dayFirst, shortDay } from "../services/format";
 
 // dark enough that white initials clear 4.5 to 1
 const hues = ["#2563eb", "#047857", "#b45309", "#7c3aed", "#0e7490", "#be123c"];
@@ -16,8 +17,9 @@ const TABS = ["overview", "usage", "users", "content"] as const;
 type Tab = (typeof TABS)[number];
 
 // a strip of bars, one per day. the tallest bar sets the scale
-const Chart = ({ title, days, format }: {
+const Chart = ({ title, days, format, label }: {
   title: string; days: { day: string; count: number }[]; format: (n: number) => string;
+  label?: (n: number) => string; // the short form above a bar, when format is a phrase
 }) => {
   const peak = Math.max(1, ...days.map((d) => d.count));
   const first = days[0]?.day;
@@ -30,16 +32,16 @@ const Chart = ({ title, days, format }: {
       ) : (
         <>
           <div className="admin-chart" role="img"
-               aria-label={`${title}, ${first} to ${last}, peak ${format(peak)}`}>
+               aria-label={`${title}, ${first && shortDay(first)} to ${last && shortDay(last)}, peak ${format(peak)}`}>
             {days.map((d) => (
               <div key={d.day} className="admin-bar-col" aria-hidden="true"
-                   title={`${d.day}: ${format(d.count)}`}>
-                <span className="admin-bar-count">{d.count > 0 ? format(d.count) : ""}</span>
+                   title={`${shortDay(d.day)}, ${format(d.count)}`}>
+                <span className="admin-bar-count">{d.count > 0 ? (label ?? format)(d.count) : ""}</span>
                 <span className="admin-bar-track"><span className="admin-bar" style={{ height: `${(d.count / peak) * 100}%` }} /></span>
               </div>
             ))}
           </div>
-          <div className="admin-chart-dates" aria-hidden="true"><span>{first?.slice(5)}</span><span>{last?.slice(5)}</span></div>
+          <div className="admin-chart-dates" aria-hidden="true"><span>{first && shortDay(first)}</span><span>{last && shortDay(last)}</span></div>
         </>
       )}
     </section>
@@ -150,7 +152,7 @@ const Admin = () => {
             ]} />
           </section>
           <Chart title="Roadmaps per day" days={stats.series.map((d) => ({ day: d.day, count: d.roadmaps }))}
-                 format={(n) => `${n} roadmap${n === 1 ? "" : "s"}`} />
+                 format={(n) => `${n} roadmap${n === 1 ? "" : "s"}`} label={String} />
           </div>
           <section className="setting-card" aria-label="Recent roadmaps">
             <h3>Recent roadmaps</h3>
@@ -190,6 +192,7 @@ const Admin = () => {
           </div>
           <section className="setting-card" aria-label="Models">
             <h3>Models</h3>
+            <div className="table-scroll">
             <table className="admin-table admin-db">
               <thead><tr><th>Model</th><th className="num">Calls</th><th className="num">Tokens</th><th className="num">Tok/s</th><th className="num">Est cost</th></tr></thead>
               <tbody>
@@ -201,10 +204,12 @@ const Admin = () => {
                 ))}
               </tbody>
             </table>
+            </div>
           </section>
           <div className="admin-columns">
             <section className="setting-card" aria-label="Agent averages">
               <h3>Agent averages</h3>
+              <div className="table-scroll">
               <table className="admin-table">
                 <thead><tr><th>Agent</th><th className="num">Avg wall time</th></tr></thead>
                 <tbody>
@@ -213,10 +218,12 @@ const Admin = () => {
                   ))}
                 </tbody>
               </table>
+              </div>
             </section>
             <section className="setting-card" aria-label="Slowest generations">
               <h3>Slowest generations</h3>
               {stats.slowest.length === 0 ? <p className="side-empty">No traced generations yet.</p> : (
+                <div className="table-scroll">
                 <table className="admin-table">
                   <thead><tr><th>Topic</th><th className="num">Time</th><th className="num">Tokens</th></tr></thead>
                   <tbody>
@@ -225,6 +232,7 @@ const Admin = () => {
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </section>
           </div>
@@ -239,6 +247,7 @@ const Admin = () => {
             : users.length === 0 ? (
             <p className="side-empty">No accounts yet.</p>
           ) : (
+            <div className="table-scroll">
             <table className="admin-table admin-db">
               <thead>
                 <tr><th>Username</th><th className="num">Roadmaps</th><th className="num">Modules done</th><th>Latest topic</th><th>Last active</th></tr>
@@ -262,7 +271,7 @@ const Admin = () => {
                           {u.username.slice(0, 2).toUpperCase()}
                         </span>
                         <span>{u.username}</span>
-                        <span className="trace-caret" aria-hidden="true">{open ? "▾" : "▸"}</span>
+                        <span className="trace-caret" aria-hidden="true"><IconNext size={14} /></span>
                       </button>
                       {fresh && <span className="row-chip">New</span>}
                       {today && <span className="row-chip ok">Active today</span>}
@@ -299,6 +308,7 @@ const Admin = () => {
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </section>
       )}
@@ -326,6 +336,7 @@ const Admin = () => {
             : filtered.length === 0 ? (
             <p className="side-empty">No roadmaps match.</p>
           ) : (
+            <div className="table-scroll">
             <table className="admin-table admin-db">
               <thead>
                 <tr><th>Topic</th><th>Owner</th><th>Progress</th><th>Videos</th><th className="num">Tokens</th><th className="num">Gen time</th><th>Created</th></tr>
@@ -350,6 +361,7 @@ const Admin = () => {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </section>
       )}

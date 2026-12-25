@@ -46,3 +46,24 @@ test("a learner with a roadmap can open every page of it on a phone", async ({ p
   await expect(page.getByRole("heading", { name: /Watch/ })).toBeVisible();
   await fits(page, "module");
 });
+
+test("the admin tables scroll inside their cards on a phone", async ({ page }) => {
+  const admin = process.env.FOKUS_TEST_ADMIN || "demoiro";
+  const api = await apiClient(apiBase);
+  const learner = uniqueName("pw_long");
+  await signUp(api, learner);
+  await seedRoadmap(learner, "Introduction to database systems and SQL", ["Tables", "Keys", "Joins", "Indexes", "Views"]);
+  await api.call("POST", "/api/auth/register", { username: admin, password: "pw-admin-pass" }); // 409 once it exists
+  await api.dispose();
+
+  await page.goto(ui.login);
+  await page.getByPlaceholder("3-24 letters, numbers or _").fill(admin);
+  await page.getByPlaceholder("At least 6 characters").fill("pw-admin-pass");
+  await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  for (const tab of ["", "/usage", "/users", "/content"]) {
+    await page.goto(`/fokus/admin${tab}`);
+    await expect(page.locator(".admin-table").first()).toBeVisible();
+    await fits(page, `admin${tab}`);
+  }
+});

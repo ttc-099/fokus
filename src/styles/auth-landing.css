@@ -53,6 +53,9 @@
 }
 
 .auth-brand {
+  justify-self: start;
+  color: inherit;
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -184,6 +187,12 @@
   color: var(--primary);
 }
 
+.field-rule {
+  margin: -12px 0 0 16px;
+  font: 400 12px/16px var(--font-body);
+  color: var(--on-surface-variant);
+}
+
 .pass-wrap {
   position: relative;
 }
@@ -270,8 +279,6 @@
 .lp-demo-label {
   margin-bottom: -4px;
   font: 500 12px/16px var(--font-body);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--on-surface-variant);
 }
 

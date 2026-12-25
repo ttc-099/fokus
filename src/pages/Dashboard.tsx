@@ -9,25 +9,24 @@ import { api, useAuth, type Activity, type RoadmapSummary } from "../services/ap
 import { IconPlus, IconTrash } from "../components/icons";
 import { hueOf } from "../components/hue";
 import { offline } from "../services/offline";
-import { dayFirst, utcDayKey } from "../services/format";
+import { dayFirst, dayKey } from "../services/format";
 
 const SUGGESTIONS = ["watercolor painting", "guitar basics", "chess openings", "sourdough baking"];
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-// five weeks of utc days, monday first, ending with the current week. the
-// server buckets completions by utc date, so the keys line up with its counts
+// five weeks of days on the learner's clock, monday first, ending with the current week
 const activityWeeks = (today: string) => {
   const now = new Date();
-  const monday = (now.getUTCDay() + 6) % 7;
-  const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - monday - 28);
+  const monday = (now.getDay() + 6) % 7;
+  // the date constructor rolls over months and clock changes by itself
+  const dayAt = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - monday - 28 + n);
   return Array.from({ length: 5 }, (_, w) => {
-    const first = new Date(start + w * 7 * 86400000);
     return {
-      month: MONTHS[first.getUTCMonth()],
+      month: MONTHS[dayAt(w * 7).getMonth()],
       days: Array.from({ length: 7 }, (_, d) => {
-        const key = utcDayKey(new Date(start + (w * 7 + d) * 86400000));
+        const key = dayKey(dayAt(w * 7 + d));
         return { key, future: key > today };
       }),
     };
@@ -145,7 +144,7 @@ const Dashboard = () => {
   const resumePct = resume && resume.total ? Math.round((resume.done / resume.total) * 100) : 0;
 
   // the activity grid, five weeks ending this week
-  const todayKey = utcDayKey(new Date());
+  const todayKey = dayKey(new Date());
   const weeks = activity ? activityWeeks(todayKey) : [];
 
   return (
@@ -199,10 +198,8 @@ const Dashboard = () => {
                       <span className="roadmap-card-chip num">{r.done}/{r.total}</span>
                     </div>
                     <div className="roadmap-card-body">
-                      <p className="roadmap-card-label">Next module</p>
-                      {r.next
-                        ? <p className="roadmap-next title-medium">{r.next}</p>
-                        : <p className="roadmap-next title-medium">All modules done</p>}
+                      <p className="roadmap-card-label">{r.next ? "Next module" : "Finished"}</p>
+                      <p className="roadmap-next title-medium">{r.next ?? "All modules done"}</p>
                       <div className="progress-bar" role="progressbar" aria-label={`${r.done} of ${r.total} modules done`}
                            aria-valuemin={0} aria-valuemax={r.total} aria-valuenow={r.done}>
                         <div className="progress-fill" style={{ width: `${pct}%` }} />
