@@ -63,34 +63,22 @@
 
   /* ---------- the title a page starts with ---------- */
   .app-shell .page-title,
-  .dash .headline-small,
-  .roadmap-head .headline-small {
+  .dash .headline-small {
     font: 700 30px/34px var(--font-title);
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
 
-  /* the object stands above its title, as on the preview of the picker */
   .roadmap-head-main {
-    justify-items: center;
-    min-height: 0;
-    padding: 16px 20px 20px;
-    text-align: center;
+    gap: 16px 12px;
+    padding: 16px 16px 20px 20px;
   }
-  .roadmap-head-main > .look-open,
-  .roadmap-head-main > .topic-icon {
-    position: relative;
-    inset: auto;
-    transform: none;
-    order: -1;
-    margin-bottom: 8px;
+  .roadmap-head-main .banner-title {
+    --size: 30px;
   }
   .roadmap-head-main .topic-icon {
-    width: 120px;
-    height: 120px;
-  }
-  .roadmap-facts {
-    display: none;
+    width: clamp(88px, calc((26 - var(--longest)) * 10px), 120px); /* a long word needs the room */
+    height: auto;
   }
 
   .page-bar {
@@ -212,11 +200,9 @@
   /* the roadmap in hand is the top card of a deck */
   .continue-card {
     position: relative;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: 16px 12px;
     margin-bottom: 14px;
-    padding: 16px 20px 20px;
-    text-align: center;
+    padding: 16px 16px 20px 20px;
     border-radius: 24px;
   }
   .continue-card::before,
@@ -228,12 +214,9 @@
     border-radius: 0 0 24px 24px;
   }
   .continue-card .topic-icon {
-    grid-area: auto;
-    order: -1;
-    justify-self: center;
-    width: 120px;
-    height: 120px;
-    margin-bottom: -8px;
+    grid-row: 1;
+    width: clamp(88px, calc((26 - var(--longest)) * 10px), 120px); /* a long word needs the room */
+    height: auto;
   }
   .continue-card::before {
     left: 12px;
@@ -255,19 +238,21 @@
   .continue-label {
     display: none; /* the button below says it */
   }
+  .continue-info {
+    align-self: center;
+  }
   .continue-topic {
-    font: 700 30px/34px var(--font-title);
-    letter-spacing: -0.02em;
+    --size: 30px;
   }
   .continue-next {
-    display: block;
-    margin-top: 0;
+    display: grid;
+    gap: 0;
+    margin-top: 6px;
     font-size: 16px;
-    line-height: 24px;
-    text-wrap: balance;
+    line-height: 22px;
   }
   .continue-next-label {
-    margin-right: 6px;
+    font: 400 14px/20px var(--font-body);
   }
   .continue-bar {
     order: 1;
@@ -573,12 +558,12 @@
     padding-top: 16px;
   }
   .module-hero {
-    padding: 24px 20px;
-    border-radius: 24px;
+    gap: 12px;
+    padding: 20px 16px 20px 20px;
   }
   .module-hero .topic-icon {
-    width: 80px;
-    height: 80px;
+    width: 88px;
+    height: 88px;
   }
 
   /* ---------- the daily review before it starts ---------- */

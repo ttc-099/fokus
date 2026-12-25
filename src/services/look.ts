@@ -2,6 +2,7 @@
 // the icon and the colour of a roadmap. until the learner picks them, the icon comes
 // from the words of the topic and the colour from the id, so both stay the same everywhere
 
+import type { CSSProperties } from "react";
 import type { Look } from "./api";
 import { pictureOf, suited } from "./icons";
 
@@ -15,3 +16,7 @@ export const lookOf = ({ id, topic, look }: Dressed): Look => ({
 });
 
 export const hueOf = (roadmap: Dressed) => `cell-${lookOf(roadmap).hue}`;
+
+// the length of the longest word, so a title can shrink until that word fits its line
+export const fitOf = (title: string) =>
+  ({ "--longest": Math.max(1, ...title.split(/[\s-]+/).map((word) => word.length)) }) as CSSProperties;

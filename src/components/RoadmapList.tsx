@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { api, type RoadmapSummary } from "../services/api";
 import { roadmapsChanged } from "../services/events";
 import { dayFirst } from "../services/format";
-import { hueOf, lookOf } from "../services/look";
+import { fitOf, hueOf, lookOf } from "../services/look";
 import { offline } from "../services/offline";
 import { usePhone } from "../services/screen";
 import ConfirmDialog from "./ConfirmDialog";
@@ -70,7 +70,7 @@ const RoadmapList = ({ roadmaps, onDeleted }: { roadmaps: RoadmapSummary[]; onDe
               {/* the whole card is the link; the delete button stays on top of it */}
               <Link to={`/roadmap/${r.id}`} className="roadmap-card-link" aria-label={`Open ${r.topic}`} />
               <div className="roadmap-card-banner topic-banner">
-                <h3 className="roadmap-card-title">{r.topic}</h3>
+                <div className="banner-words"><h3 className="roadmap-card-title banner-title" style={fitOf(r.topic)}>{r.topic}</h3></div>
                 <TopicIcon icon={lookOf(r).icon} size={88} />
               </div>
               <div className="roadmap-card-body">

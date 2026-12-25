@@ -180,17 +180,49 @@ test("the icon picker fits the screen, and its icons scroll inside it", async ({
   await page.getByLabel("Username").fill(name);
   await page.getByRole("textbox", { name: "Password" }).fill("pw-pass-123");
   await page.locator("form button[type=submit]").click();
-  // the icon stands above the title, which has the whole width, in the font of the app
-  const above = async (banner: string, title: string) => {
-    const [icon, words] = await Promise.all([page.locator(`${banner} .topic-icon`).boundingBox(), page.locator(`${banner} ${title}`).boundingBox()]);
-    expect(icon!.y + icon!.height).toBeLessThanOrEqual(words!.y + 1);
-  };
-  await above(".roadmap-head-main", "h1");
+  // the words stand at the left, the icon at the right
+  const title = (await page.locator(".roadmap-head-main h1").boundingBox())!;
+  const icon = (await page.locator(".roadmap-head-main .topic-icon").boundingBox())!;
+  expect(title.x + title.width).toBeLessThanOrEqual(icon.x);
   expect(await page.evaluate(async () => (await document.fonts.load('700 30px "Google Sans"')).length)).toBeGreaterThan(0);
   await page.getByRole("button", { name: "Change the icon and colour" }).click();
   const sheet = page.getByRole("dialog", { name: "Icon and colour" });
   await expect(sheet.getByRole("button", { name: "Save" })).toBeInViewport({ ratio: 1 });
-  await expect(sheet.locator(".look-preview")).toBeInViewport({ ratio: 1 });
+  await expect(sheet.locator(".topic-banner")).toBeInViewport({ ratio: 1 });
   expect(await sheet.locator(".look-icons").evaluate((el) => el.scrollHeight > el.clientHeight + 200)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("a long word of a topic shrinks the title and is never broken", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const api = await apiClient(apiBase);
+  const name = uniqueName("pw_long");
+  await signUp(api, name);
+  const topics = ["Introduction to statistics", "Electromagnetism", "Cryptocurrency", "Psychopharmacology"];
+  const ids = [];
+  for (const topic of topics) ids.push(await seedRoadmap(name, topic, ["Understanding thermodynamics"]));
+  await api.dispose();
+  await page.goto(`/fokus/login?next=/roadmap/${ids[0]}`);
+  await page.getByLabel("Username").fill(name);
+  await page.getByRole("textbox", { name: "Password" }).fill("pw-pass-123");
+  await page.locator("form button[type=submit]").click();
+  await expect(page.locator(".roadmap-head-main h1")).toBeVisible();
+  // one box for each line a word stands on
+  const broken = () => page.locator("h1.banner-title").evaluate((title) => {
+    const text = title.firstChild!;
+    return [...text.textContent!.matchAll(/\S+/g)].filter((word) => {
+      const range = document.createRange();
+      range.setStart(text, word.index!);
+      range.setEnd(text, word.index! + word[0].length);
+      return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+    }).map((word) => word[0]);
+  });
+  for (const id of ids) {
+    for (const path of [`/fokus/roadmap/${id}`, `/fokus/roadmap/${id}/m/0`]) {
+      await page.goto(path);
+      await expect(page.locator("h1.banner-title")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      expect(await broken()).toEqual([]);
+    }
+  }
 });

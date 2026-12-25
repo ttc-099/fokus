@@ -8,6 +8,7 @@ import { holdFocus, lockScroll } from "../services/focus";
 import { ICONS, nameOf, searched, suited } from "../services/icons";
 import { HUES, lookOf } from "../services/look";
 import { IconCheck, IconClose } from "./icons";
+import TopicBanner from "./TopicBanner";
 import TopicIcon from "./TopicIcon";
 
 interface Props {
@@ -58,10 +59,9 @@ const LookPicker = ({ roadmap, onSave, onClose }: Props) => {
           <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}><IconClose size={22} /></button>
         </div>
 
-        <div className={`look-preview topic-banner cell-${look.hue}`}>
-          <TopicIcon icon={look.icon} size={120} key={look.icon} />
-          <span className="look-topic">{roadmap.topic}</span>
-        </div>
+        <TopicBanner preview topic={roadmap.topic} hue={`cell-${look.hue}`}
+          done={roadmap.modules.filter((m) => m.done).length} total={roadmap.modules.length}
+          icon={<TopicIcon icon={look.icon} size={152} key={look.icon} />} />
 
         <fieldset className="look-hues">
           <legend className="sr-only">Colour</legend>

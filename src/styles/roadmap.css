@@ -47,31 +47,24 @@
   gap: 16px;
 }
 .roadmap-head-main {
-  position: relative;
-  min-width: 0;
   display: grid;
-  align-content: center;
-  min-height: 208px;
-  padding: 24px 216px 24px 28px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 24px;
+  min-width: 0;
+  padding: 24px 28px 28px;
   border-radius: 24px;
 }
-.roadmap-head-main h1 {
-  font: 700 34px/40px var(--font-title);
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
+.roadmap-progress-line,
+.roadmap-facts {
+  font: 400 14px/20px var(--font-body);
 }
 .roadmap-progress-line {
-  margin-top: 4px;
-  font: 400 14px/20px var(--font-body);
+  margin-top: 6px;
 }
 .roadmap-bar {
-  width: 320px;
-  max-width: 100%;
-  margin-top: 12px;
-}
-.roadmap-facts {
-  margin: 12px 0 0;
-  font: 400 14px/20px var(--font-body);
+  grid-column: 1 / -1;
+  height: 8px;
 }
 /* the end of a roadmap: what was reached and what could come next */
 .finish-card {
@@ -490,9 +483,6 @@
   }
   .roadmap-head-cta .btn-primary,
   .finish-actions > * {
-    width: 100%;
-  }
-  .roadmap-bar {
     width: 100%;
   }
   .roadmap-actions .action-text {

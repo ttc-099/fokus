@@ -8,7 +8,7 @@ import { api, useAuth, type Activity, type Review } from "../services/api";
 import CreateRoadmap from "../components/CreateRoadmap";
 import { LoadError } from "../components/LoadError";
 import TopicIcon from "../components/TopicIcon";
-import { hueOf, lookOf } from "../services/look";
+import { fitOf, hueOf, lookOf } from "../services/look";
 import RoadmapList from "../components/RoadmapList";
 import { dayKey, shortDay } from "../services/format";
 import { OPENED } from "../services/opened";
@@ -92,10 +92,10 @@ const Dashboard = () => {
 
       <div className={`dash-grid ${isNew ? "is-new" : ""} ${reviewReady ? "has-review" : ""}`}>
         {resume && (
-          <section className={`continue-card topic-banner ${hueOf(resume)}`} aria-label="Continue learning">
+          <section className={`continue-card topic-banner ${hueOf(resume)}`} style={fitOf(resume.topic)} aria-label="Continue learning">
             <div className="continue-info">
               <p className="continue-label">Continue learning</p>
-              <h2 className="continue-topic">{resume.topic}</h2>
+              <h2 className="continue-topic banner-title">{resume.topic}</h2>
               <p className="continue-next"><span className="continue-next-label">Up next</span>{resume.next}</p>
             </div>
             <TopicIcon icon={lookOf(resume).icon} size={160} />

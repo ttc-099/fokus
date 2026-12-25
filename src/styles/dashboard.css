@@ -24,6 +24,8 @@
 
 .continue-info {
   display: grid;
+  align-content: start;
+  container-type: inline-size;
   gap: 4px;
   min-width: 0;
 }
@@ -33,9 +35,7 @@
 }
 
 .continue-topic {
-  font: 700 34px/40px var(--font-title);
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
+  --size: 34px;
 }
 
 .continue-next {
@@ -220,19 +220,16 @@
 }
 
 .roadmap-card-banner {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
   min-height: 120px;
   padding: 16px;
 }
 
-.roadmap-card-title {
-  min-width: 0;
-  font: 700 22px/26px var(--font-title);
-  letter-spacing: -0.015em;
-  overflow-wrap: anywhere;
+.roadmap-card .roadmap-card-title {
+  --size: 22px;
 }
 
 .roadmap-card-body {

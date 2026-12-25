@@ -14,6 +14,7 @@ import { usePhone } from "../services/screen";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { PageLoadError } from "../components/LoadError";
 import LookPicker from "../components/LookPicker";
+import TopicBanner from "../components/TopicBanner";
 import TopicIcon from "../components/TopicIcon";
 import { hueOf, lookOf } from "../services/look";
 
@@ -116,10 +117,8 @@ const RoadmapView = () => {
   // the first module not yet done is "up next"
   const nextIndex = roadmap.modules.findIndex((x) => !x.done);
   const allDone = total > 0 && doneCount === total;
-  const percent = total ? Math.round((doneCount / total) * 100) : 0;
   const finishedAt = allDone ? Math.max(...roadmap.modules.map((x) => x.doneAt ?? 0)) : 0;
 
-  const moduleWord = total === 1 ? "module" : "modules";
 
   return (
     <div className="roadmap-page">
@@ -152,21 +151,14 @@ const RoadmapView = () => {
                       onSave={async (look) => { setRoadmap(await api.setLook(roadmap.id, look)); roadmapsChanged(); }} />
         )}
         <div className="roadmap-head">
-          <div className={`roadmap-head-main topic-banner ${hueOf(roadmap)}`}>
-            <h1 className="headline-small">{roadmap.topic}</h1>
-            <p className="roadmap-progress-line">{doneCount} of {total} {moduleWord} done</p>
-            <div className="progress-bar roadmap-bar" role="progressbar" aria-label="Modules done"
-                 aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount}>
-              <div className="progress-fill" style={{ width: `${percent}%` }} />
-            </div>
-            <p className="roadmap-facts">Started {dayFirst(roadmap.createdAt)}{finishedAt > 0 && `, finished ${dayFirst(finishedAt)}`}</p>
-            {fromCache ? <TopicIcon icon={lookOf(roadmap).icon} size={152} /> : (
+          <TopicBanner topic={roadmap.topic} done={doneCount} total={total} hue={hueOf(roadmap)}
+            facts={`Started ${dayFirst(roadmap.createdAt)}${finishedAt > 0 ? `, finished ${dayFirst(finishedAt)}` : ""}`}
+            icon={fromCache ? <TopicIcon icon={lookOf(roadmap).icon} size={152} /> : (
               <button type="button" className="look-open" onClick={() => setDressing(true)} aria-label="Change the icon and colour" title="Change the icon and colour">
                 <TopicIcon icon={lookOf(roadmap).icon} size={152} />
                 <span className="look-pen"><IconEdit size={16} /></span>
               </button>
-            )}
-          </div>
+            )} />
           {!allDone && (
             <div className="roadmap-head-cta">
               <Link to={`/roadmap/${roadmap.id}/m/${nextIndex}`} className="btn-primary">

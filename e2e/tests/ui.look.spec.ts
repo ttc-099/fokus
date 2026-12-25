@@ -42,8 +42,8 @@ test("a picked icon and colour show in the preview, are saved, and are used ever
   await dialog.getByRole("searchbox", { name: "Search icons" }).fill("jazz");
   await expect(dialog.locator(".look-icon")).toHaveCount(1);
   await dialog.getByRole("radio", { name: "Saxophone" }).check();
-  await expect(dialog.locator(".look-preview")).toHaveClass(/cell-6/);
-  await expect(dialog.locator(".look-preview img")).toHaveAttribute("src", /saxophone/);
+  await expect(dialog.locator(".topic-banner")).toHaveClass(/cell-6/);
+  await expect(dialog.locator(".topic-banner img")).toHaveAttribute("src", /saxophone/);
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(edit).toBeFocused();
