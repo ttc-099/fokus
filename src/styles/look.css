@@ -7,10 +7,9 @@
   -webkit-user-drag: none;
 }
 
-/* a pale ground with light behind the icon, dark ink for the words */
+/* a flat pale ground, one object, and dark ink for the words */
 .topic-banner {
   background-color: var(--tone);
-  background-image: radial-gradient(circle var(--light, 320px) at right 80px top 45%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.6) 20%, rgba(255, 255, 255, 0.3) 45%, rgba(255, 255, 255, 0.1) 70%, rgba(255, 255, 255, 0.03) 87%, rgba(255, 255, 255, 0));
   color: color-mix(in srgb, var(--tone-ink) 22%, #17181c);
 }
 
@@ -101,13 +100,12 @@
 }
 
 .look-preview {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 128px;
-  padding: 16px 20px;
-  border-radius: 20px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 16px 20px 20px;
+  border-radius: 24px;
+  text-align: center;
   transition: background-color 0.2s var(--ease);
 }
 
@@ -124,11 +122,12 @@
 
 .look-topic {
   min-width: 0;
-  font: 700 22px/28px var(--font-title);
+  font: 700 28px/32px var(--font-title);
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   overflow: hidden;
 }
 
@@ -246,4 +245,34 @@
       transform: translateY(100%);
     }
   }
+}
+
+/* with the keyboard of a phone open, the banner gives its height to the icons */
+@media (max-height: 560px) {
+  .look-preview {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 12px;
+    padding: 8px 16px;
+    text-align: left;
+  }
+
+  .look-preview .topic-icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .look-topic {
+    font-size: 20px;
+    line-height: 24px;
+    -webkit-line-clamp: 1;
+  }
+}
+
+.continue-topic,
+.roadmap-head-main h1,
+.look-topic,
+.roadmap-card-title {
+  text-wrap: balance;
 }

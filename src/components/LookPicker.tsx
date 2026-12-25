@@ -59,8 +59,8 @@ const LookPicker = ({ roadmap, onSave, onClose }: Props) => {
         </div>
 
         <div className={`look-preview topic-banner cell-${look.hue}`}>
+          <TopicIcon icon={look.icon} size={120} key={look.icon} />
           <span className="look-topic">{roadmap.topic}</span>
-          <TopicIcon icon={look.icon} size={96} key={look.icon} />
         </div>
 
         <fieldset className="look-hues">

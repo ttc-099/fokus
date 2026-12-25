@@ -65,9 +65,32 @@
   .app-shell .page-title,
   .dash .headline-small,
   .roadmap-head .headline-small {
-    font: 700 28px/34px var(--font-title);
+    font: 700 30px/34px var(--font-title);
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;
+  }
+
+  /* the object stands above its title, as on the preview of the picker */
+  .roadmap-head-main {
+    justify-items: center;
+    min-height: 0;
+    padding: 16px 20px 20px;
+    text-align: center;
+  }
+  .roadmap-head-main > .look-open,
+  .roadmap-head-main > .topic-icon {
+    position: relative;
+    inset: auto;
+    transform: none;
+    order: -1;
+    margin-bottom: 8px;
+  }
+  .roadmap-head-main .topic-icon {
+    width: 120px;
+    height: 120px;
+  }
+  .roadmap-facts {
+    display: none;
   }
 
   .page-bar {
@@ -189,10 +212,11 @@
   /* the roadmap in hand is the top card of a deck */
   .continue-card {
     position: relative;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 16px 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
     margin-bottom: 14px;
-    padding: 20px;
+    padding: 16px 20px 20px;
+    text-align: center;
     border-radius: 24px;
   }
   .continue-card::before,
@@ -204,9 +228,12 @@
     border-radius: 0 0 24px 24px;
   }
   .continue-card .topic-icon {
-    grid-row: 1;
-    width: 112px;
-    height: 112px;
+    grid-area: auto;
+    order: -1;
+    justify-self: center;
+    width: 120px;
+    height: 120px;
+    margin-bottom: -8px;
   }
   .continue-card::before {
     left: 12px;
@@ -226,23 +253,21 @@
     z-index: 0;
   }
   .continue-label {
-    font-size: 14px;
-    line-height: 20px;
+    display: none; /* the button below says it */
   }
   .continue-topic {
-    font: 700 26px/32px var(--font-title);
+    font: 700 30px/34px var(--font-title);
+    letter-spacing: -0.02em;
   }
   .continue-next {
-    flex-direction: column;
-    gap: 0;
-    margin-top: 12px;
+    display: block;
+    margin-top: 0;
     font-size: 16px;
     line-height: 24px;
+    text-wrap: balance;
   }
   .continue-next-label {
-    font-size: 14px;
-    line-height: 20px;
-    font-weight: 400;
+    margin-right: 6px;
   }
   .continue-bar {
     order: 1;
@@ -425,7 +450,6 @@
     min-height: 220px;
   }
   .welcome-card {
-    --light: 140px;
     grid-area: 1 / 1;
     display: flex;
     flex-direction: column;
@@ -548,22 +572,13 @@
   .shell-body:has(.course-side:not(.at-roadmap)) .main-canvas {
     padding-top: 16px;
   }
-  .roadmap-head-main {
-    min-height: 160px;
-    padding: 20px 136px 20px 20px;
-    border-radius: 24px;
-  }
-  .look-open .topic-icon,
-  .roadmap-head-main > .topic-icon {
-    width: 104px;
-    height: 104px;
-  }
   .module-hero {
     padding: 24px 20px;
     border-radius: 24px;
   }
-  .module-hero h1 {
-    font-weight: 700;
+  .module-hero .topic-icon {
+    width: 80px;
+    height: 80px;
   }
 
   /* ---------- the daily review before it starts ---------- */

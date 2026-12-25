@@ -43,7 +43,7 @@ Accounts use scrypt password hashes and HttpOnly session cookies. The AI endpoin
 
 ## Repository layout
 
-- `src/` is the React app, with the dashboard, roadmap, module, settings and admin pages under `src/pages/` and the API client in `src/services/api.ts`. The icons are Fluent Emoji by Microsoft under the MIT licence, and the licence notice is stored in `public/icon-license.txt`.
+- `src/` is the React app, with the dashboard, roadmap, module, settings and admin pages under `src/pages/` and the API client in `src/services/api.ts`. The icons are Fluent Emoji by Microsoft under the MIT licence, and the licence notice is stored in `public/icon-license.txt`. Google Sans is licensed under the SIL Open Font License, and the licence text is stored in `public/font-license.txt`.
 - `server.py` at the root is the deployed backend, and `ARCHITECTURE.md` and `PRODUCT.md` describe the pipeline and the product decisions.
 - `tests/` holds the backend tests, which replace the model, Wikipedia and YouTube with fakes, and `e2e/` holds the browser tests. Both run on every push through `.github/workflows/app.yml`.
 - `docs/pitch/` holds the rebuilt pitch deck with its slides and the script that renders them, and `docs/screenshots/` holds the images on this page.

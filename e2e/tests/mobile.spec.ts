@@ -180,6 +180,13 @@ test("the icon picker fits the screen, and its icons scroll inside it", async ({
   await page.getByLabel("Username").fill(name);
   await page.getByRole("textbox", { name: "Password" }).fill("pw-pass-123");
   await page.locator("form button[type=submit]").click();
+  // the icon stands above the title, which has the whole width, in the font of the app
+  const above = async (banner: string, title: string) => {
+    const [icon, words] = await Promise.all([page.locator(`${banner} .topic-icon`).boundingBox(), page.locator(`${banner} ${title}`).boundingBox()]);
+    expect(icon!.y + icon!.height).toBeLessThanOrEqual(words!.y + 1);
+  };
+  await above(".roadmap-head-main", "h1");
+  expect(await page.evaluate(async () => (await document.fonts.load('700 30px "Google Sans"')).length)).toBeGreaterThan(0);
   await page.getByRole("button", { name: "Change the icon and colour" }).click();
   const sheet = page.getByRole("dialog", { name: "Icon and colour" });
   await expect(sheet.getByRole("button", { name: "Save" })).toBeInViewport({ ratio: 1 });

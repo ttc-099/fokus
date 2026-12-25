@@ -78,7 +78,8 @@ export function expectGateRejection(res: ApiResult) {
 export async function seedRoadmap(username: string, topic: string, titles: string[], extra: object = {}) {
   const { createRequire } = await import("node:module");
   const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite");
-  const db = new DatabaseSync(new URL(`.instance/${process.env.FOKUS_TEST_PORT || 8799}/fokus.db`, import.meta.url).pathname);
+  const db = new DatabaseSync(new URL(`.instance/${process.env.FOKUS_TEST_PORT || 8799}/fokus.db`, import.meta.url).pathname,
+    { timeout: 5000 }); // waits for the server's own writes, as the server does
   try {
     const user = db.prepare("SELECT id FROM users WHERE username = ?").get(username);
     const modules = JSON.stringify(titles.map((t) => ({ title: t, description: `about ${t}`, ...extra })));

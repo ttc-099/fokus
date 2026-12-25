@@ -66,7 +66,8 @@
 }
 .module-hero h1 {
   max-width: 32ch;
-  font: 500 24px/32px var(--font-title);
+  font: 700 28px/34px var(--font-title);
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .module-hero p {

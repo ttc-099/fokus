@@ -49,11 +49,15 @@
 .roadmap-head-main {
   position: relative;
   min-width: 0;
-  min-height: 176px;
-  padding: 24px 184px 24px 24px;
-  border-radius: var(--r-lg);
+  display: grid;
+  align-content: center;
+  min-height: 208px;
+  padding: 24px 216px 24px 28px;
+  border-radius: 24px;
 }
 .roadmap-head-main h1 {
+  font: 700 34px/40px var(--font-title);
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .roadmap-progress-line {

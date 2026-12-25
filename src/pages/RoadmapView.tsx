@@ -160,9 +160,9 @@ const RoadmapView = () => {
               <div className="progress-fill" style={{ width: `${percent}%` }} />
             </div>
             <p className="roadmap-facts">Started {dayFirst(roadmap.createdAt)}{finishedAt > 0 && `, finished ${dayFirst(finishedAt)}`}</p>
-            {fromCache ? <TopicIcon icon={lookOf(roadmap).icon} size={128} /> : (
+            {fromCache ? <TopicIcon icon={lookOf(roadmap).icon} size={152} /> : (
               <button type="button" className="look-open" onClick={() => setDressing(true)} aria-label="Change the icon and colour" title="Change the icon and colour">
-                <TopicIcon icon={lookOf(roadmap).icon} size={128} />
+                <TopicIcon icon={lookOf(roadmap).icon} size={152} />
                 <span className="look-pen"><IconEdit size={16} /></span>
               </button>
             )}
