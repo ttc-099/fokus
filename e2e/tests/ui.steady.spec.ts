@@ -113,3 +113,46 @@ test("a new page takes the focus, and home shows its cards at once", async ({ pa
   }));
   expect(shift).toBeLessThan(0.1);
 });
+
+test("a roadmap that takes long can be cancelled, and its late answer changes nothing", async ({ page }) => {
+  const api = await apiClient(apiBase);
+  const name = uniqueName("pw_cancel");
+  await signUp(api, name);
+  await api.dispose();
+  await page.goto(ui.login);
+  await page.getByLabel("Username").fill(name);
+  await page.getByRole("textbox", { name: "Password" }).fill("pw-pass-123");
+  await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+  const topic = page.getByRole("textbox", { name: "Topic to learn" });
+  await expect(topic).toBeVisible();
+
+  let answer = () => {};
+  const held = new Promise<void>((done) => { answer = done; });
+  let asked = "";
+  await page.route(/\/api\/validate-topic$/, (r) => r.fulfill({ json: { ok: true, suggestions: [] } }));
+  await page.route(/\/api\/roadmaps$/, async (r) => {
+    if (r.request().method() !== "POST") return r.continue();
+    asked = r.request().postDataJSON().run;
+    await held;
+    await r.fulfill({ json: { id: 999, topic: "origami", modules: [], created_at: 0 } });
+  });
+  await topic.fill("origami");
+  await page.getByRole("button", { name: "New roadmap" }).click();
+  await expect(page.getByText("Researching your topic")).toBeVisible();
+  const [told] = await Promise.all([
+    page.waitForRequest(/\/api\/roadmaps\/cancel$/),
+    page.getByRole("button", { name: "Cancel" }).click(),
+  ]);
+  expect(told.postDataJSON().run).toBe(asked);
+  // the box is ready again, with the topic still in it
+  await expect(topic).toBeFocused();
+  await expect(topic).toHaveValue("origami");
+  await expect(page.getByRole("button", { name: "New roadmap" })).toBeEnabled();
+
+  const late = page.waitForResponse((r) => /\/api\/roadmaps$/.test(r.url()) && r.request().method() === "POST");
+  answer();
+  await late;
+  await page.waitForTimeout(200);
+  await expect(page).toHaveURL(/\/fokus\/?$/);
+  await expect(page.getByRole("button", { name: "New roadmap" })).toBeEnabled();
+});

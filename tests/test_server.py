@@ -110,6 +110,50 @@ class ServerTest(unittest.TestCase):
         self.server.groq_chat = delete_then_answer
         self.assertEqual(self.act("detail", 0), 404)
 
+    def topics(self):
+        return [r["topic"] for r in self.call("/api/roadmaps")[1]]
+
+    def test_a_roadmap_cancelled_while_it_is_written_is_never_saved(self):
+        started, finish = threading.Event(), threading.Event()
+        modules = [{"title": f"Step {i}", "content": "about it"} for i in range(5)]
+
+        def slow_model(*args, **kwargs):
+            started.set()
+            finish.wait(5)
+            return {"modules": modules}
+
+        self.server.topic_check = lambda topic: (True, [])
+        self.server.llm_topic_check = lambda topic: (True, [])
+        self.server.groq_chat = slow_model
+        answer = []
+        writing = threading.Thread(
+            target=lambda: answer.append(self.call("/api/roadmaps", {"topic": "Juggling", "run": "one"})[0]))
+        writing.start()
+        self.assertTrue(started.wait(5))
+        self.assertEqual(self.call("/api/roadmaps/cancel", {"run": "one"})[0], 200)
+        finish.set()
+        writing.join()
+        self.assertEqual(answer, [409])
+        self.assertEqual(self.topics(), ["Chess"])
+
+        # another run is not touched, and a cancel that comes just after the save takes it back
+        self.assertEqual(self.call("/api/roadmaps", {"topic": "Juggling", "run": "two"})[0], 200)
+        self.assertEqual(sorted(self.topics()), ["Chess", "Juggling"])
+        learner = self.cookie
+        self.call("/api/auth/register", {"username": "stranger", "password": "secret1"})
+        self.assertEqual(self.call("/api/roadmaps/cancel", {"run": "two"})[0], 200)
+        self.cookie = learner
+        self.assertEqual(sorted(self.topics()), ["Chess", "Juggling"])
+        self.assertEqual(self.call("/api/roadmaps/cancel", {"run": "two"})[0], 200)
+        self.assertEqual(self.topics(), ["Chess"])
+
+    def test_a_cancelled_run_asks_the_model_nothing(self):
+        self.server.topic_check = lambda topic: (True, [])
+        self.server.groq_chat = unittest.mock.Mock()
+        self.call("/api/roadmaps/cancel", {"run": "early"})
+        self.assertEqual(self.call("/api/roadmaps", {"topic": "Juggling", "run": "early"})[0], 409)
+        self.server.groq_chat.assert_not_called()
+
     def test_a_check_with_too_few_questions_is_not_stored(self):
         for count in (0, 1, 2):
             self.server.groq_chat = lambda *a, n=count, **k: quiz(n)

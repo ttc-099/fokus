@@ -369,6 +369,11 @@
   margin-top: 3px;
 }
 
+.guide-note {
+  margin: -4px 0 16px;
+  font: 400 14px/20px var(--font-body);
+  color: var(--on-surface-variant);
+}
 .sources-list {
   display: flex;
   flex-wrap: wrap;

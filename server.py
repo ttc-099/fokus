@@ -21,7 +21,7 @@ import traceback
 import unicodedata
 import urllib.parse
 import urllib.request
-from collections import defaultdict, deque
+from collections import OrderedDict, defaultdict, deque
 from contextlib import contextmanager
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
@@ -213,6 +213,26 @@ def ai_allowed(ip):
         return False
     _global_hits.append(now)
     return True
+
+
+# ---- new roadmaps that can still be cancelled. the browser names every run, and
+# (user id, run) leads to CANCELLED, or to the id of the roadmap once it is saved
+CANCELLED = "cancelled"
+RUNS_KEPT = 500
+_runs = OrderedDict()
+_runs_lock = threading.Lock()
+
+
+def note_run(key, state):
+    # call with the lock held. the oldest runs are long over and go first
+    _runs[key] = state
+    while len(_runs) > RUNS_KEPT:
+        _runs.popitem(last=False)
+
+
+def is_cancelled(key):
+    with _runs_lock:
+        return _runs.get(key) == CANCELLED
 
 
 # ---- outbound http helper (no deps)
@@ -958,6 +978,8 @@ class Handler(SimpleHTTPRequestHandler):
             if user["is_admin"]:
                 return self._json(403, {"error": "Admin accounts manage the instance, not learn in it"})
             return self.handle_create(user, body)
+        if path == "/api/roadmaps/cancel" and isinstance(body.get("run"), str):
+            return self.handle_cancel(user, body["run"][:64])
         if path == "/api/review":
             return self.handle_review(user, body)
         m = re.fullmatch(r"/api/roadmaps/(\d+)/(toggle|detail|resources|quiz)", path)
@@ -1287,6 +1309,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def handle_create(self, user, body):
         # validate the topic, then spend one ai call on it
+        run = (user["id"], body["run"][:64]) if isinstance(body.get("run"), str) else None
+        cancelled = {"error": "This roadmap was cancelled."}
         topic = re.sub(r"\s+", " ", body.get("topic", "")).strip()[:80]
         # vowel signs of hindi, thai and others are marks (M), not letters
         refused = sorted({ch for ch in topic if not (ch.isalnum() or ch in " _&+-'’.(),#/:?!%"
@@ -1303,6 +1327,8 @@ class Handler(SimpleHTTPRequestHandler):
                                     "suggestions": suggestions})
         if not ai_allowed(self.client_ip()):
             return self._json(429, {"error": "You have asked for a lot at once. Wait about 10 minutes and try again."})
+        if is_cancelled(run):
+            return self._json(409, cancelled)
         if not GROQ_KEY:
             return self._json(503, {"error": "New roadmaps are switched off on this server right now."})
         # learnability gate: a tiny judge call, so "banana" gets redirected
@@ -1315,20 +1341,39 @@ class Handler(SimpleHTTPRequestHandler):
             bump_counter("gate_rejections")
             return self._json(422, {"error": "That's a real word, but not much to learn there",
                                     "suggestions": judge_sugg})
+        if is_cancelled(run):
+            return self._json(409, cancelled)
         try:
             modules, _sources, trace = generate_modules(topic)
         except Exception:
             return self._json(502, {"error": "The roadmap could not be written this time. Try again."})
         if len(modules) < 4:
             return self._json(502, {"error": "The roadmap came back too short. Try again."})
-        with db() as c:
-            cur = c.execute(
-                "INSERT INTO roadmaps (user_id, topic, modules, created_at, trace) "
-                "VALUES (?,?,?,?,?)",
-                (user["id"], topic, json.dumps(modules), time.time(),
-                 json.dumps(trace)))
-            row = load_owned(c, user["id"], cur.lastrowid)
+        # a cancel comes either before the roadmap is saved or after it, never in between
+        with _runs_lock:
+            if _runs.get(run) == CANCELLED:
+                return self._json(409, cancelled)
+            with db() as c:
+                cur = c.execute(
+                    "INSERT INTO roadmaps (user_id, topic, modules, created_at, trace) "
+                    "VALUES (?,?,?,?,?)",
+                    (user["id"], topic, json.dumps(modules), time.time(),
+                     json.dumps(trace)))
+                row = load_owned(c, user["id"], cur.lastrowid)
+            if run:
+                note_run(run, row["id"])
         return self._json(200, roadmap_json(row, admin=bool(user["is_admin"])))
+
+    def handle_cancel(self, user, name):
+        # stops a run that is still being written, and takes back one that was just saved
+        run = (user["id"], name)
+        with _runs_lock:
+            saved = _runs.get(run)
+            note_run(run, CANCELLED)
+            if saved not in (None, CANCELLED):
+                with db() as c:
+                    c.execute("DELETE FROM roadmaps WHERE id = ? AND user_id = ?", (saved, user["id"]))
+        return self._json(200, {"ok": True})
 
     def handle_look(self, user, roadmap_id, body):
         # the icon is a name the app knows, the colour one of its eight hues

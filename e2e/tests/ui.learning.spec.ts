@@ -179,6 +179,11 @@ test("a check that was left goes on at the same question, with the earlier answe
   expect(await page.evaluate(() => localStorage.getItem("fokus.checks.v1"))).toBeNull();
 });
 
+test("a guide says that AI wrote it", async ({ page }) => {
+  await openModule(page, ["Tables"]);
+  await expect(page.locator("#read .guide-note")).toHaveText("Written by AI. It can be wrong, so look up anything that matters.");
+});
+
 test("a check can be started again, and signing out forgets where it was", async ({ page }) => {
   const id = await openModule(page, ["Tables"]);
   await page.getByRole("button", { name: "Start the check" }).click();

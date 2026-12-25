@@ -28,6 +28,8 @@ const CreateRoadmap = ({ placeholder }: { placeholder: string }) => {
   const gatePanel = useRef<HTMLDivElement>(null);
   const topicBox = useRef<HTMLInputElement>(null);
   const here = useRef(true);
+  // the run on the screen. an answer that belongs to another one was cancelled
+  const run = useRef("");
   useEffect(() => {
     here.current = true;
     return () => { here.current = false; };
@@ -54,16 +56,28 @@ const CreateRoadmap = ({ placeholder }: { placeholder: string }) => {
     return () => clearInterval(id);
   }, [phase]);
 
+  const cancel = () => {
+    // the server stops writing, and takes the roadmap back if it was saved a moment ago
+    if (phase === "creating") api.cancelRoadmap(run.current).catch(() => {});
+    run.current = "";
+    setPhase("idle");
+    topicBox.current?.focus();
+  };
+
   const createWith = async (topicToUse: string) => {
+    const mine = `${Date.now()}-${Math.random()}`;
+    run.current = mine;
     setError("");
     setGate(null);
     setPhase("creating");
     try {
-      const roadmap = await api.createRoadmap(topicToUse);
+      const roadmap = await api.createRoadmap(topicToUse, mine);
+      if (run.current !== mine) return;
       roadmapsChanged();
       // whoever has gone elsewhere in the meantime stays there, and finds it in the list
       if (here.current) navigate(`/roadmap/${roadmap.id}`);
     } catch (err) {
+      if (run.current !== mine) return;
       // refusals with suggestions open the did-you-mean panel
       if (err instanceof ApiError && err.suggestions) {
         setGate({ message: err.message, suggestions: err.suggestions });
@@ -79,10 +93,13 @@ const CreateRoadmap = ({ placeholder }: { placeholder: string }) => {
     if (busy) return;
     setError("");
     const trimmed = topic.trim();
+    const mine = `${Date.now()}-${Math.random()}`;
+    run.current = mine;
     setPhase("checking");
     // gate first: block key spam before it costs an ai call
     try {
       const check = await api.validateTopic(trimmed);
+      if (run.current !== mine) return;
       if (!check.ok) {
         setGate({ message: "We did not recognise that topic", suggestions: check.suggestions });
         setPhase("idle");
@@ -90,6 +107,7 @@ const CreateRoadmap = ({ placeholder }: { placeholder: string }) => {
       }
     } catch {
       // gate unavailable: let the create endpoint decide
+      if (run.current !== mine) return;
     }
     await createWith(trimmed);
   };
@@ -121,17 +139,19 @@ const CreateRoadmap = ({ placeholder }: { placeholder: string }) => {
           ))}
         </div>
       )}
-      {phase === "creating" && (
-        <div className="gen-wait" role="status" aria-live="polite">
+      {busy && (
+        <div className="gen-wait">
           <span className="spinner lg" aria-hidden="true" />
-          <span className="gen-wait-text">
+          <span className="gen-wait-text" role="status">
             <span className="gen-wait-title">
-              {["Researching your topic", "Writing the modules", "Checking the sequence"][genStep]}
+              {phase === "checking" ? "Checking your topic"
+                : ["Researching your topic", "Writing the modules", "Checking the sequence"][genStep]}
             </span>
             <span className="gen-wait-sub">
               Building a path for "{topic.trim()}", this usually takes a few seconds.
             </span>
           </span>
+          <button type="button" className="btn-ghost gen-wait-cancel" onClick={cancel}>Cancel</button>
         </div>
       )}
       {error && <p className="error-text" role="alert">{error}</p>}

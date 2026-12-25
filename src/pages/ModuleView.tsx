@@ -27,6 +27,14 @@ const STEPS = [
 ] as const;
 const stepNumber = (label: string) => STEPS.findIndex((s) => s.label === label) + 1;
 
+// said before the guide, so nobody takes it for a textbook
+const GuideNote = ({ sources }: { sources: boolean }) => (
+  <p className="guide-note">
+    {sources ? "Written by AI with facts from Wikipedia. It can be wrong, so check the sources below the guide."
+      : "Written by AI. It can be wrong, so look up anything that matters."}
+  </p>
+);
+
 // guides render as free-form prose: paragraphs only, no headings or lists
 const ProseGuide = ({ text }: { text: string }) => (
   <div className="guide-body">
@@ -385,6 +393,7 @@ const ModuleView = () => {
         )}
         {m.detail && (m.detail.v ?? 0) >= 2 && m.detail.content ? (
           <>
+            <GuideNote sources={sources.length > 0} />
             <ProseGuide text={m.detail.content} />
             {m.detail.worked && m.detail.worked.steps.length > 1 && (
               <div className="worked">
@@ -417,7 +426,10 @@ const ModuleView = () => {
             )}
           </>
         ) : m.fullContent ? (
-          <ProseGuide text={m.fullContent} />
+          <>
+            <GuideNote sources={false} />
+            <ProseGuide text={m.fullContent} />
+          </>
         ) : !detailPending && !detailError ? (
           <p className="content-loading">No guide has been written for this module yet.</p>
         ) : null}

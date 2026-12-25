@@ -310,7 +310,9 @@ export const api = {
   adminUsers: () => request<AdminUser[]>("GET", "/admin/users"),
   adminRoadmaps: () => request<AdminRoadmapRow[]>("GET", "/admin/roadmaps"),
   getRoadmap: (id: number) => oneRoadmap("GET", `/roadmaps/${id}`),
-  createRoadmap: (topic: string) => oneRoadmap("POST", "/roadmaps", { topic }),
+  // the run is a name for this one request, and cancelling it leaves no roadmap behind
+  createRoadmap: (topic: string, run: string) => oneRoadmap("POST", "/roadmaps", { topic, run }),
+  cancelRoadmap: (run: string) => request<{ ok: boolean }>("POST", "/roadmaps/cancel", { run }),
   deleteRoadmap: (id: number) => request<{ ok: boolean }>("DELETE", `/roadmaps/${id}`),
   setLook: (id: number, look: Look) => oneRoadmap("POST", `/roadmaps/${id}/look`, look),
   setDone: (id: number, index: number, done: boolean) =>
