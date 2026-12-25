@@ -1,23 +1,24 @@
 // src/components/Layout.tsx
-// the app shell: on a narrow screen the phone bar comes first in the column,
-// so it sits above the course bar instead of sliding under it
+// the app shell: the app bar on top, the offline notice under it, then the
+// navigation drawer beside the canvas. on a phone the drawer is gone and its
+// contents live in the sheet
 import { Outlet } from 'react-router-dom'
 import MobileMenu from './MobileMenu'
-import Sidebar from './Sidebar'
 import OfflineNotice from './OfflineNotice'
+import Sidebar from './Sidebar'
 
-const Layout = () => {
-  return (
-    <div className="app-shell">
-      <a className="skip-link" href="#main">Skip to content</a>
-      <MobileMenu />
+const Layout = () => (
+  <div className="app-shell">
+    <a className="skip-link" href="#main">Skip to content</a>
+    <MobileMenu />
+    <OfflineNotice />
+    <div className="shell-body">
       <Sidebar />
       <main className="main-canvas" id="main" tabIndex={-1}>
-        <OfflineNotice />
         <Outlet />
       </main>
     </div>
-  )
-}
+  </div>
+)
 
 export default Layout

@@ -7,7 +7,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, useAuth, type Roadmap } from "../services/api";
 import { offline, savedLabel } from "../services/offline";
 import { dayFirst } from "../services/format";
-import { IconBack, IconBookmark, IconCheck, IconTrash } from "../components/icons";
+import { IconBack, IconBookmark, IconCheck, IconNext, IconTrash } from "../components/icons";
 import { roadmapsChanged } from "../services/events";
 
 const RoadmapView = () => {
@@ -101,11 +101,13 @@ const RoadmapView = () => {
   const resourceCount = roadmap.modules.reduce(
     (sum, m) => sum + (m.resources ? m.resources.videos.length + m.resources.links.length : 0), 0);
 
+  const moduleWord = total === 1 ? "module" : "modules";
+
   return (
     <div className="roadmap-page">
       <div className="roadmap-header">
         <div className="roadmap-header-row">
-          <Link to="/" className="btn-ghost"><IconBack size={17} /> My roadmaps</Link>
+          <Link to="/" className="btn-ghost roadmap-back"><IconBack size={17} /> My roadmaps</Link>
           <span className="roadmap-actions">
             <button type="button" className={`btn-ghost action-icon ${offlineCopy ? "is-saved" : ""}`}
                     onClick={offlineCopy ? removeOffline : saveOffline}
@@ -121,34 +123,34 @@ const RoadmapView = () => {
           </span>
         </div>
         {actionError && <p className="error-text" role="alert">{actionError}</p>}
-        <div className="roadmap-heading">
-          <h1>{roadmap.topic}</h1>
-          <div className="roadmap-progress">
-            <div className="progress-bar" role="progressbar" aria-label="Modules done"
+        <div className="roadmap-head">
+          <div className="roadmap-head-main">
+            <h1 className="headline-small">{roadmap.topic}</h1>
+            <p className="roadmap-progress-line">{doneCount} of {total} {moduleWord} done</p>
+            <div className="progress-bar roadmap-bar" role="progressbar" aria-label="Modules done"
                  aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount}>
               <div className="progress-fill" style={{ width: `${percent}%` }} />
             </div>
-            <span>{doneCount} of {total} done</span>
+            <div className="roadmap-facts">
+              <span className="fact">Started {dayFirst(roadmap.createdAt)}</span>
+              {allDone
+                ? <span className="fact">All modules complete</span>
+                : nextIndex >= 0 ? <span className="fact">{total - doneCount} to go</span> : null}
+              {resourceCount > 0 && (
+                <span className="fact">{resourceCount} resource{resourceCount === 1 ? "" : "s"} linked</span>
+              )}
+            </div>
           </div>
-        </div>
-        <div className="roadmap-facts">
-          <span className="fact">Started {dayFirst(roadmap.createdAt)}</span>
-          <span className="fact">{allDone
-            ? "All modules complete"
-            : nextIndex >= 0 ? `${total - doneCount} to go` : ""}</span>
-          <span className="fact">{resourceCount > 0
-            ? `${resourceCount} resource${resourceCount === 1 ? "" : "s"} linked`
-            : "Resources generate as you open modules"}</span>
-        </div>
-        <div className="overview-cta">
-          <Link
-            to={`/roadmap/${roadmap.id}/m/${nextIndex >= 0 ? nextIndex : 0}`}
-            className="btn-primary"
-          >
-            {allDone
-              ? "Review from module 1"
-              : `Continue with module ${nextIndex + 1} of ${total}`}
-          </Link>
+          <div className="roadmap-head-cta">
+            <Link
+              to={`/roadmap/${roadmap.id}/m/${nextIndex >= 0 ? nextIndex : 0}`}
+              className="btn-primary"
+            >
+              {allDone
+                ? "Review from module 1"
+                : `Continue with module ${nextIndex + 1} of ${total}`}
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -168,7 +170,7 @@ const RoadmapView = () => {
               {", "}{roadmap.traceTotals.tokens.toLocaleString()} tokens
               {", "}{roadmap.traceTotals.tps} tok/s
             </span>
-            <span className="trace-caret" aria-hidden="true">{traceOpen ? "▾" : "▸"}</span>
+            <span className="trace-caret" aria-hidden="true"><IconNext size={16} /></span>
           </button>
           {traceOpen && (
             <div id="generation-trace" className="trace-body">
@@ -225,9 +227,9 @@ const RoadmapView = () => {
             className={`timeline-row ${m.done ? "done" : ""} ${index === nextIndex ? "next" : ""}`}
           >
             <span className={`cell-step cell-${(index % 8) + 1}`}>
-              {m.done ? <IconCheck size={16} /> : String(index + 1).padStart(2, "0")}
+              {m.done ? <IconCheck size={18} /> : index + 1}
             </span>
-            <span className={`timeline-card cell-${(index % 8) + 1}`}>
+            <span className="timeline-card">
               <span className="cell-head">
                 <span className="cell-name">{m.title}</span>
                 {m.done ? (

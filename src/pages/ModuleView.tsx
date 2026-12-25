@@ -7,13 +7,17 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, type Roadmap, type SourceLink } from "../services/api";
 import { offline } from "../services/offline";
 import {
-  IconBack, IconCheck, IconExternal, IconNext, IconPlay, IconAlert,
+  IconBack, IconBook, IconCheck, IconExternal, IconNext, IconPlay, IconQuiz, IconAlert,
 } from "../components/icons";
 
-// the three-step flow. the strip above the sections and the number on each
-// section heading both come from this one list
-const STEPS = ["Watch", "Read", "Check"] as const;
-const stepNumber = (label: (typeof STEPS)[number]) => STEPS.indexOf(label) + 1;
+// the three-step flow. the chips above the sections, the anchor each one
+// scrolls to and the number on each section heading all come from this list
+const STEPS = [
+  { label: "Watch", icon: <IconPlay size={16} /> },
+  { label: "Read", icon: <IconBook size={16} /> },
+  { label: "Check", icon: <IconQuiz size={16} /> },
+] as const;
+const stepNumber = (label: string) => STEPS.findIndex((s) => s.label === label) + 1;
 
 // guides render as free-form prose: paragraphs only, no headings or lists
 const ProseGuide = ({ text }: { text: string }) => (
@@ -132,10 +136,11 @@ const ModuleView = () => {
     return () => { cancelled = true; };
   }, [roadmap?.id, indexParam]); // eslint-disable-line
 
-  // a #check link scrolls to the check, once the guide and videos above it have settled
+  // a step chip (#watch, #read, #check) scrolls to its section, once the guide
+  // and videos above it have settled
   useEffect(() => {
-    if (hash !== "#check" || !roadmap || detailPending || resPending) return;
-    const el = document.getElementById("check");
+    if (!hash || !roadmap || detailPending || resPending) return;
+    const el = document.getElementById(hash.slice(1));
     if (!el) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
@@ -234,32 +239,36 @@ const ModuleView = () => {
   const hasVideos = (m.resources?.videos?.length ?? 0) > 0;
   const video0 = m.resources?.videos?.[0];
 
+  const sectionLink = (label: string) => `/roadmap/${roadmap.id}/m/${index}#${label.toLowerCase()}`;
+
   return (
-    <div className="module-page">
+    <div className={`module-page cell-${(index % 8) + 1}`}>
       <div className="module-topbar">
-        <Link to={`/roadmap/${roadmap.id}`} className="btn-ghost"><IconBack size={17} /> {roadmap.topic}</Link>
+        <Link to={`/roadmap/${roadmap.id}`} className="btn-ghost module-back"><IconBack size={17} /> {roadmap.topic}</Link>
         <span className="module-count">Module {index + 1} of {total}, {doneCount} done</span>
       </div>
 
       {offlineMode && (
         <p className="offline-banner" role="status">
-          Offline copy. Guides already saved read fine; videos, checks and new guides need a connection.
+          Offline copy. Guides already saved read fine. Videos, checks and new guides need a connection.
         </p>
       )}
 
-      <div className={`module-hero cell-${(index % 8) + 1} ${m.done ? "is-done" : ""}`}>
-        <span className="module-hero-step">{m.done ? <IconCheck size={18} /> : String(index + 1).padStart(2, "0")}</span>
+      <header className={`module-hero ${m.done ? "is-done" : ""}`}>
+        <span className="module-hero-step">{m.done ? <IconCheck size={18} /> : index + 1}</span>
         <h1>{m.title}</h1>
         <p>{m.content}</p>
-      </div>
+      </header>
 
-      <div className="module-steps" aria-label="The three steps of this module">
-        {STEPS.map((label, i) => (
-          <span className="module-step" key={label}>{i + 1} {label}</span>
+      <nav className="module-steps" aria-label="The three steps of this module">
+        {STEPS.map((step) => (
+          <Link to={sectionLink(step.label)} key={step.label} className="step-chip">
+            {step.icon}{step.label}
+          </Link>
         ))}
-      </div>
+      </nav>
 
-      <section className="section-card" aria-label="Watch">
+      <section className="section-card" id="watch" aria-label="Watch">
         <h3><span className="step-badge">{stepNumber("Watch")}</span> Watch</h3>
         {resPending && !m.resources && <p className="content-loading" role="status"><span className="spinner" aria-hidden="true" /> Finding videos...</p>}
         {resError && !m.resources && (
@@ -282,21 +291,33 @@ const ModuleView = () => {
               <p className="video-title-line">{video0.title}</p>
               <a className="video-now" href={`https://www.youtube.com/watch?v=${video0.id}`}
                  target="_blank" rel="noopener noreferrer">
-                {offlineMode ? <><IconPlay size={13} /> Play on YouTube</> : <>Watch on YouTube <IconExternal size={13} /></>}
+                {offlineMode ? <><IconPlay size={16} /> Play on YouTube</> : <>Watch on YouTube <IconExternal size={16} /></>}
               </a>
-              {m.resources.videos.slice(1).map((v) => (
-                <a key={v.id} className="video-row" href={`https://www.youtube.com/watch?v=${v.id}`}
-                   target="_blank" rel="noopener noreferrer" title={`${v.title} by ${v.channel}`}>
-                  <span className="video-row-title"><IconPlay size={13} /> {v.title}</span>
-                  <span className="video-row-channel">{v.channel}</span>
-                </a>
-              ))}
+              {m.resources.videos.length > 1 && (
+                <div className="video-list">
+                  {m.resources.videos.slice(1).map((v) => (
+                    <div key={v.id} className="video-row">
+                      <a className="video-row-main" href={`https://www.youtube.com/watch?v=${v.id}`}
+                         target="_blank" rel="noopener noreferrer">
+                        <span className="video-row-title"><IconPlay size={14} /> {v.title}</span>
+                        <span className="video-row-channel">{v.channel}</span>
+                      </a>
+                      <a className="icon-btn video-row-open" href={`https://www.youtube.com/watch?v=${v.id}`}
+                         target="_blank" rel="noopener noreferrer"
+                         title={`${v.title} by ${v.channel}`}
+                         aria-label={`Open ${v.title} on YouTube`}>
+                        <IconExternal size={16} />
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              )}
             </>
-          ) : !resPending ? <p className="content-loading">No videos found for this module, read on below.</p> : null
+          ) : !resPending ? <p className="content-loading">No videos found for this module.</p> : null
         ) : !resPending && !resError ? <p className="content-loading">Videos load the first time you open a module</p> : null}
       </section>
 
-      <section className="section-card" aria-label="Read">
+      <section className="section-card" id="read" aria-label="Read">
         <h3><span className="step-badge">{stepNumber("Read")}</span> Read</h3>
         {detailPending && <p className="content-loading" role="status"><span className="spinner" aria-hidden="true" /> Writing your study guide...</p>}
         {detailError && (
@@ -327,8 +348,8 @@ const ModuleView = () => {
                 <h4>Sources</h4>
                 <div className="sources-list">
                   {sources.map((s) => (
-                    <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">
-                      {s.title} <IconExternal size={13} />
+                    <a key={s.url} className="source-chip" href={s.url} target="_blank" rel="noopener noreferrer">
+                      <span className="source-chip-title">{s.title}</span> <IconExternal size={16} />
                     </a>
                   ))}
                 </div>
@@ -348,7 +369,7 @@ const ModuleView = () => {
                 <a key={l.url} className="course-row" href={l.url} target="_blank" rel="noopener noreferrer" title={l.name}>
                   <span className="course-platform">{l.platform}</span>
                   <span className="course-name">{l.name}</span>
-                  <IconExternal size={14} />
+                  <IconExternal size={16} />
                 </a>
               ))}
             </div>
@@ -362,14 +383,16 @@ const ModuleView = () => {
           <p className="quiz-intro">This check has not been generated yet, which needs a connection.</p>
         )}
         {!hasQuiz && !quizLoading && !offlineMode && (
-          <>
+          <div className="quiz-intro-card">
             <p className="quiz-intro">
               A short check on what this module covered, a few questions, some asking you to use
               the idea rather than recall it. Pass two thirds and the next module unlocks.
             </p>
-            <button type="button" className="btn-primary" onClick={startQuiz}>Start the check</button>
-            {quizError && <p className="quiz-error" role="alert"><IconAlert size={15} /> {quizError}</p>}
-          </>
+            <div className="quiz-intro-actions">
+              <button type="button" className="btn-primary" onClick={startQuiz}>Start the check</button>
+              {quizError && <p className="quiz-error" role="alert"><IconAlert size={15} /> {quizError}</p>}
+            </div>
+          </div>
         )}
 
         {quizLoading && <p className="content-loading" role="status"><span className="spinner" aria-hidden="true" /> Writing your questions...</p>}
@@ -405,8 +428,9 @@ const ModuleView = () => {
                             setAnswers(next);
                           }}
                         />
+                        <span className="quiz-radio" aria-hidden="true" />
+                        <span className="quiz-opt-text">{opt}</span>
                         <span className="quiz-opt-letter" aria-hidden="true">{"ABCD"[oi]}</span>
-                        <span>{opt}</span>
                       </label>
                     );
                   })}
@@ -425,12 +449,12 @@ const ModuleView = () => {
                 Check my answers
               </button>
             ) : (
-              <div className="quiz-result" aria-live="polite">
+              <div className={`quiz-result ${quizPassed ? "pass" : ""}`} aria-live="polite">
                 <p className={quizPassed ? "quiz-score ok" : "quiz-score"}>
                   {score} of {quiz.questions.length} correct.
                   {quizPassed
                     ? " The next module is unlocked below."
-                    : ` ${passMark} needed to pass, try once more.`}
+                    : ` ${passMark} needed to pass. Try once more.`}
                 </p>
                 {!quizPassed && (
                   <button type="button" className="btn-secondary" onClick={() => { setAnswers([]); setSubmitted(false); }}>
@@ -446,7 +470,7 @@ const ModuleView = () => {
       <div className="module-actions">
         <button
           type="button"
-          className={m.done ? "btn-secondary" : "btn-primary"}
+          className="btn-primary"
           onClick={completeAndContinue}
           disabled={!m.done && !canContinue}
         >
@@ -464,10 +488,10 @@ const ModuleView = () => {
         )}
       </div>
 
-      <div className="prevnext">
+      <nav className="prevnext" aria-label="Neighbouring modules">
         {index > 0 ? (
-          <Link to={`/roadmap/${roadmap.id}/m/${index - 1}`} className="prevnext-btn">
-            <IconBack size={15} />
+          <Link to={`/roadmap/${roadmap.id}/m/${index - 1}`} className="prevnext-btn prevnext-prev">
+            <IconBack size={16} />
             <span className="prevnext-text">
               <span className="prevnext-word">Previous</span>
               <span className="prevnext-label">{roadmap.modules[index - 1].title}</span>
@@ -480,10 +504,10 @@ const ModuleView = () => {
               <span className="prevnext-word">Next</span>
               <span className="prevnext-label">{roadmap.modules[index + 1].title}</span>
             </span>
-            <IconNext size={15} />
+            <IconNext size={16} />
           </Link>
         ) : <span />}
-      </div>
+      </nav>
     </div>
   );
 };

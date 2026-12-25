@@ -69,41 +69,47 @@ const Settings = () => {
         {isAdmin && (
           <div className="setting-card">
             <h3>Instance</h3>
-            <p>Model: {model} on Groq, free tier.</p>
-            <p>Storage: SQLite on the gateway, served at {origin}</p>
-            <p>Backups: {instance?.dbInfo.path ?? "..."} ({instance?.dbInfo.sizeKb ?? "..."} KB, {instance?.dbInfo.roadmaps ?? "..."} roadmaps)</p>
-            <p>Server uptime: {instance ? ago(instance.serverStarted) : "..."}</p>
-            <p>
-              Admins: {instance?.config.admins.join(", ") ?? "-"}.
-              Sessions last {instance?.config.sessionDays ?? "-"} days.
-              Sign-in limit {instance?.config.authRateLimit ?? "-"} every {Math.round((instance?.config.authWindowSeconds ?? 3600) / 60)} minutes.
-              AI limit {instance?.config.aiPerWindow ?? "-"} every {Math.round((instance?.config.aiWindowSeconds ?? 600) / 60)} minutes.
-            </p>
+            <table className="admin-table admin-kv">
+              <tbody>
+                <tr><th scope="row">Model</th><td>{model} on Groq, free tier</td></tr>
+                <tr><th scope="row">Storage</th><td>SQLite on the gateway, served at {origin}</td></tr>
+                <tr><th scope="row">Database</th><td>{instance?.dbInfo.path ?? "..."} ({instance?.dbInfo.sizeKb ?? "..."} KB, {instance?.dbInfo.roadmaps ?? "..."} roadmaps)</td></tr>
+                <tr><th scope="row">Server uptime</th><td>{instance ? ago(instance.serverStarted) : "..."}</td></tr>
+                <tr><th scope="row">Admins</th><td>{instance?.config.admins.join(", ") ?? "-"}</td></tr>
+                <tr><th scope="row">Sessions last</th><td>{instance?.config.sessionDays ?? "-"} days</td></tr>
+                <tr><th scope="row">Sign-in limit</th><td>{instance?.config.authRateLimit ?? "-"} every {Math.round((instance?.config.authWindowSeconds ?? 3600) / 60)} minutes</td></tr>
+                <tr><th scope="row">AI limit</th><td>{instance?.config.aiPerWindow ?? "-"} every {Math.round((instance?.config.aiWindowSeconds ?? 600) / 60)} minutes</td></tr>
+              </tbody>
+            </table>
           </div>
         )}
-        <div className="setting-card">
-          <h3>Account</h3>
-          <p>
-            Signed in as <strong>{user?.username}</strong>
-            {user && <> since {dayFirst(user.createdAt)}</>}
-          </p>
+        <div className="setting-card setting-row">
+          <div className="setting-text">
+            <h3>Account</h3>
+            <p>
+              Signed in as <strong>{user?.username}</strong>
+              {user && <> since {dayFirst(user.createdAt)}</>}.
+            </p>
+          </div>
           <div className="card-actions">
-            <button type="button" className="btn-secondary" onClick={doSignOut}>Sign out</button>
+            <button type="button" className="btn-outlined" onClick={doSignOut}>Sign out</button>
           </div>
         </div>
 
         {!isAdmin && (
-        <div className="setting-card">
-          <h3>Data</h3>
-          <p>
-            {roadmaps === null
-              ? "Loading..."
-              : `${roadmaps.length} roadmap${roadmaps.length === 1 ? "" : "s"} saved on the server. They survive refreshes and sign outs.`}
-            {cleared && " All cleared."}
-          </p>
-          {dataError && <p className="error-text" role="alert">{dataError}</p>}
+        <div className="setting-card setting-row">
+          <div className="setting-text">
+            <h3>Data</h3>
+            <p>
+              {roadmaps === null
+                ? "Loading..."
+                : `${roadmaps.length} roadmap${roadmaps.length === 1 ? "" : "s"} saved on the server. They survive refreshes and sign outs.`}
+              {cleared && " All cleared."}
+            </p>
+            {dataError && <p className="error-text" role="alert">{dataError}</p>}
+          </div>
           <div className="card-actions">
-            <button type="button" className="btn-danger" onClick={clearAll}
+            <button type="button" className="btn-danger-ghost btn-danger-outlined" onClick={clearAll}
                     disabled={clearing || !roadmaps || roadmaps.length === 0}>
               {clearing ? "Deleting..." : "Delete all roadmaps"}
             </button>
@@ -112,12 +118,14 @@ const Settings = () => {
 
         )}
         <div className="setting-card">
-          <h3>About this demo</h3>
-          <p>
-            Roadmaps come from a model on Groq's free tier with Wikipedia research. Videos are real YouTube results
-            checked per module, and course links open live searches on Coursera, Udemy, Khan Academy and freeCodeCamp.
-            Accounts, sessions and roadmaps live in SQLite on the gateway.
-          </p>
+          <div className="setting-text">
+            <h3>About this demo</h3>
+            <p>
+              Roadmaps come from a model on Groq's free tier with Wikipedia research. Videos are real YouTube results
+              checked per module, and course links open live searches on Coursera, Udemy, Khan Academy and freeCodeCamp.
+              Accounts, sessions and roadmaps live in SQLite on the gateway.
+            </p>
+          </div>
         </div>
       </div>
     </div>

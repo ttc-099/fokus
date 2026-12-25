@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, useAuth } from "../services/api";
 import { safeNext } from "../services/next";
-import { IconEye, IconEyeOff } from "../components/icons";
+import { IconCheck, IconEye, IconEyeOff } from "../components/icons";
 
 const Login = () => {
   const { setUser } = useAuth();
@@ -48,8 +48,12 @@ const Login = () => {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-brand">
-          <span className="brand-mark">F</span>
-          <h1>FOKUS</h1>
+          <span className="brand-mark" aria-hidden="true">F</span>
+          <span className="brand-name">FOKUS</span>
+        </div>
+        <div className="auth-head">
+          <h1 className="auth-title">Welcome</h1>
+          <p className="auth-sub">Sign in to continue to FOKUS</p>
         </div>
 
         <div className="auth-tabs" role="tablist" aria-label="Sign in or create an account">
@@ -59,6 +63,7 @@ const Login = () => {
             onClick={() => { setMode("signin"); setError(""); }}
             type="button"
           >
+            {mode === "signin" && <IconCheck size={18} />}
             Sign in
           </button>
           <button
@@ -67,13 +72,13 @@ const Login = () => {
             onClick={() => { setMode("register"); setError(""); }}
             type="button"
           >
+            {mode === "register" && <IconCheck size={18} />}
             Create account
           </button>
         </div>
 
         <form onSubmit={submit} id="auth-panel" role="tabpanel" aria-labelledby={mode === "signin" ? "tab-signin" : "tab-register"}>
-          <div className="form-field">
-            <label htmlFor="username">Username</label>
+          <div className="o-field">
             <input
               id="username"
               value={username}
@@ -81,9 +86,9 @@ const Login = () => {
               autoComplete="username"
               placeholder="3-24 letters, numbers or _"
             />
+            <label htmlFor="username">Username</label>
           </div>
-          <div className="form-field form-field-pass">
-            <label htmlFor="password">Password</label>
+          <div className="o-field">
             <div className="pass-wrap">
               <input
                 id="password"
@@ -93,9 +98,10 @@ const Login = () => {
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
                 placeholder="At least 6 characters"
               />
+              <label htmlFor="password">Password</label>
               <button
                 type="button"
-                className="pass-toggle"
+                className="icon-btn pass-toggle"
                 aria-label={showPassword ? "Hide the password" : "Show the password"}
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword(!showPassword)}
@@ -111,10 +117,6 @@ const Login = () => {
             {busy ? (mode === "signin" ? "Signing in..." : "Creating account...") : mode === "signin" ? "Sign in" : "Create account"}
           </button>
         </form>
-
-        <p className="auth-note">
-          Roadmaps come from a free AI with Wikipedia research, real YouTube videos and course links.
-        </p>
       </div>
     </div>
   );

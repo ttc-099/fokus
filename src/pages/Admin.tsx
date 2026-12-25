@@ -8,7 +8,8 @@ import { Navigate, useParams } from "react-router-dom";
 import { api, useAuth, type AdminRoadmapRow, type AdminStats, type AdminUser } from "../services/api";
 import { ago, csvCell, dayFirst } from "../services/format";
 
-const hues = ["#2563eb", "#059669", "#b45309", "#7c3aed", "#0e7490", "#be123c"];
+// dark enough that white initials clear 4.5 to 1
+const hues = ["#2563eb", "#047857", "#b45309", "#7c3aed", "#0e7490", "#be123c"];
 const chipBg = (name: string) => hues[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % hues.length];
 
 const TABS = ["overview", "usage", "users", "content"] as const;
@@ -134,6 +135,7 @@ const Admin = () => {
         : !stats ? <p className="loading">Loading...</p>
         : tab === "overview" ? (
           <>
+          <div className="admin-columns">
           <section className="setting-card" aria-label="Instance stats">
             <Facts rows={[
               ["Learners", `${stats.users}${stats.newUsersWeek > 0 ? ` (${stats.newUsersWeek} new this week)` : ""}`],
@@ -149,6 +151,7 @@ const Admin = () => {
           </section>
           <Chart title="Roadmaps per day" days={stats.series.map((d) => ({ day: d.day, count: d.roadmaps }))}
                  format={(n) => `${n} roadmap${n === 1 ? "" : "s"}`} />
+          </div>
           <section className="setting-card" aria-label="Recent roadmaps">
             <h3>Recent roadmaps</h3>
             {stats.recent.length === 0 ? (
@@ -170,6 +173,7 @@ const Admin = () => {
           </>
         ) : (
           <>
+          <div className="admin-columns">
           <section className="setting-card" aria-label="Usage stats">
             <Facts rows={[
               ["LLM calls", stats.llm.calls.toLocaleString()],
@@ -183,6 +187,7 @@ const Admin = () => {
           </section>
           <Chart title="Tokens per day" days={stats.tokenSeries.map((d) => ({ day: d.day, count: d.tokens }))}
                  format={(n) => (n > 999 ? `${Math.round(n / 100) / 10}k` : String(n))} />
+          </div>
           <section className="setting-card" aria-label="Models">
             <h3>Models</h3>
             <table className="admin-table admin-db">

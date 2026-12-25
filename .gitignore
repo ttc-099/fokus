@@ -28,3 +28,12 @@ dist-ssr
 
 # local design scratch (mockups, screenshot previews)
 landing/
+
+# playwright and the isolated instance
+e2e/.instance/
+test-results/
+playwright-report/
+
+# screenshots from the audit script
+e2e/shots/
+e2e-instance.log
