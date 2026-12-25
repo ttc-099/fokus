@@ -62,6 +62,9 @@ export const IconBack = (p: IconProps) =>
 export const IconNext = (p: IconProps) =>
   svg(<><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></>, p);
 
+export const IconEdit = (p: IconProps) =>
+  svg(<><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" /></>, p);
+
 // two arrows going round, for questions that come back
 export const IconReview = (p: IconProps) =>
   svg(<><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10" /><path d="M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></>, p);

@@ -112,10 +112,14 @@ export interface EngineMetrics {
   cost_usd: number;
 }
 
+// the icon and colour a learner picked for a roadmap
+export interface Look { icon: string; hue: number }
+
 export interface Roadmap {
   id: number;
   topic: string;
   createdAt: number;
+  look?: Look | null; // null until the learner picks one, see look.ts
   modules: RoadmapModule[];
   trace?: Trace | null;
   traceTotals?: TraceTotals | null;
@@ -178,6 +182,7 @@ export interface RoadmapSummary {
   id: number;
   topic: string;
   createdAt: number;
+  look?: Look | null;
   total: number;
   done: number;
   next?: string | null;
@@ -299,6 +304,7 @@ export const api = {
   getRoadmap: (id: number) => oneRoadmap("GET", `/roadmaps/${id}`),
   createRoadmap: (topic: string) => oneRoadmap("POST", "/roadmaps", { topic }),
   deleteRoadmap: (id: number) => request<{ ok: boolean }>("DELETE", `/roadmaps/${id}`),
+  setLook: (id: number, look: Look) => oneRoadmap("POST", `/roadmaps/${id}/look`, look),
   toggleModule: (id: number, index: number) =>
     oneRoadmap("POST", `/roadmaps/${id}/toggle`, { index }),
   moduleDetail: (id: number, index: number) =>

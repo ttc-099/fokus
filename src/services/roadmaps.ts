@@ -7,7 +7,7 @@ import { api, type RoadmapSummary } from "./api";
 import { offline } from "./offline";
 
 export const savedSummaries = (): RoadmapSummary[] => offline.list().map(({ roadmap: r }) => ({
-  id: r.id, topic: r.topic, createdAt: r.createdAt,
+  id: r.id, topic: r.topic, createdAt: r.createdAt, look: r.look,
   total: r.modules.length,
   done: r.modules.filter((m) => m.done).length,
   next: r.modules.find((m) => !m.done)?.title ?? null,

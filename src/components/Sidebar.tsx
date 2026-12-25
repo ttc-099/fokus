@@ -11,7 +11,7 @@ import { signOut } from "../services/session";
 import { savedSummaries, useDue } from "../services/roadmaps";
 import { usePhone } from "../services/screen";
 import { IconMap, IconGrid, IconReview, IconSettings, IconChart, IconUsers, IconLayers, IconLogout } from "./icons";
-import { hueOf } from "./hue";
+import { hueOf } from "../services/look";
 import CourseSidebar from "./CourseSidebar";
 
 // the sections, then every roadmap with its hue dot
@@ -92,7 +92,7 @@ const SideNav = () => {
               {roadmaps.map((r) => (
                 <Link key={r.id} to={`/roadmap/${r.id}`}
                       aria-current={openId === r.id ? "page" : undefined}
-                      className={`side-roadmap ${hueOf(r.id)} ${openId === r.id ? "open" : ""}`}>
+                      className={`side-roadmap ${hueOf(r)} ${openId === r.id ? "open" : ""}`}>
                   <span className="side-ico"><span className="side-dot" aria-hidden="true" /></span>
                   <span className="side-roadmap-topic">{r.topic}</span>
                   <span className={`side-roadmap-count ${r.done === r.total ? "complete" : ""}`}>

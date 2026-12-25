@@ -22,8 +22,9 @@ FOKUS turns any topic into a learning roadmap of 5 to 12 modules and takes you t
 5. Take the check. **Start the check** writes three to five questions from the saved guide and the video titles, with recall, apply and trap questions. They come one at a time with the reason after each answer, and only the missed ones come round again. A score of two thirds marks the module as done and offers the next one.
 6. Track progress. The roadmap shows a progress bar, Done and Up next chips, and a button to start or continue with the next module. The roadmap studied last is the one the dashboard offers to resume. The dashboard has a five-week activity calendar in the learner's own time zone and a count of modules done this week.
 7. Remember it. **Daily review** brings back the questions from a finished module the next day, and then after 3, 7, 14, 30 and 60 days as long as they are answered correctly. A question answered wrong comes back the next day. One sitting has at most ten questions and uses no model calls.
-8. Keep a copy on the phone. **Save offline** stores a roadmap in the browser, a service worker precaches the app shell, and the APK wraps the same pages for Android.
-9. Run an instance. Admin accounts get a read-only console with users, roadmaps, tokens used, estimated spend and gate rejections. Admins never see the learner pages, and the backend refuses roadmap creation for them.
+8. Set the appearance of a roadmap. Each topic receives a 3D icon matched to its words and one of eight colours. The pencil on the roadmap banner opens a picker with 123 icons, a search box and the colours. The selection is saved with the account, so it appears on every device.
+9. Keep a copy on the phone. **Save offline** stores a roadmap in the browser, a service worker precaches the app shell, and the APK wraps the same pages for Android.
+10. Run an instance. Admin accounts get a read-only console with users, roadmaps, tokens used, estimated spend and gate rejections. Admins never see the learner pages, and the backend refuses roadmap creation for them.
 
 ## The screens
 
@@ -42,7 +43,7 @@ Accounts use scrypt password hashes and HttpOnly session cookies. The AI endpoin
 
 ## Repository layout
 
-- `src/` is the React app, with the dashboard, roadmap, module, settings and admin pages under `src/pages/` and the API client in `src/services/api.ts`.
+- `src/` is the React app, with the dashboard, roadmap, module, settings and admin pages under `src/pages/` and the API client in `src/services/api.ts`. The icons are Fluent Emoji by Microsoft under the MIT licence, and the licence notice is stored in `public/icon-license.txt`.
 - `server.py` at the root is the deployed backend, and `ARCHITECTURE.md` and `PRODUCT.md` describe the pipeline and the product decisions.
 - `tests/` holds the backend tests, which replace the model, Wikipedia and YouTube with fakes, and `e2e/` holds the browser tests. Both run on every push through `.github/workflows/app.yml`.
 - `docs/pitch/` holds the rebuilt pitch deck with its slides and the script that renders them, and `docs/screenshots/` holds the images on this page.

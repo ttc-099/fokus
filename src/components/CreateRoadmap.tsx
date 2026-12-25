@@ -7,7 +7,9 @@ import { useNavigate } from "react-router-dom";
 import { api, ApiError } from "../services/api";
 import { roadmapsChanged } from "../services/events";
 import { focusables, holdFocus } from "../services/focus";
+import { suited } from "../services/icons";
 import { IconPlus } from "./icons";
+import TopicIcon from "./TopicIcon";
 
 const SUGGESTIONS = ["watercolor painting", "guitar basics", "chess openings", "sourdough baking"];
 
@@ -107,7 +109,7 @@ const CreateRoadmap = ({ placeholder }: { placeholder: string }) => {
         <div className="try-row">
           {SUGGESTIONS.map((s) => (
             <button key={s} type="button" className="assist-chip" onClick={() => setTopic(s)}>
-              {s}
+              <TopicIcon icon={suited(s)[0]} size={24} />{s}
             </button>
           ))}
         </div>

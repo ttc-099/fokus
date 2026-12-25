@@ -11,6 +11,8 @@ import { usePageTitle } from "../services/pageTitle";
 import { LoadError, PageLoadError } from "../components/LoadError";
 import { reveal } from "../services/scroll";
 import Quiz from "../components/Quiz";
+import TopicIcon from "../components/TopicIcon";
+import { hueOf, lookOf } from "../services/look";
 import {
   IconBack, IconBook, IconCheck, IconExternal, IconNext, IconPlay, IconQuiz, IconAlert,
 } from "../components/icons";
@@ -273,10 +275,11 @@ const ModuleView = () => {
         </p>
       )}
 
-      <header className={`module-hero ${m.done ? "is-done" : ""}`}>
+      <header className={`module-hero topic-banner ${hueOf(roadmap)} ${m.done ? "is-done" : ""}`}>
         <span className="module-hero-step">{m.done ? <IconCheck size={18} /> : index + 1}</span>
         <h1>{m.title}</h1>
         <p>{m.content}</p>
+        <TopicIcon icon={lookOf(roadmap).icon} size={96} />
       </header>
 
       <nav className="module-steps" aria-label="The three steps of this module">

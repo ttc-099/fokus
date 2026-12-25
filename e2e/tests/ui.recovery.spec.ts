@@ -33,6 +33,10 @@ test("deleting a roadmap asks first, and only a yes deletes it", async ({ page }
   await bin.click();
   const dialog = page.getByRole("alertdialog", { name: "Delete roadmap" });
   await expect(dialog).toContainText('Delete the roadmap "Origami"?');
+  // in the middle of the screen, over a page that is dimmed to its edges
+  const box = (await dialog.boundingBox())!;
+  expect(Math.abs(box.y + box.height / 2 - 400)).toBeLessThan(2);
+  expect(await page.locator(".dialog-backdrop").boundingBox()).toEqual({ x: 0, y: 0, width: 1280, height: 800 });
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
   // tab goes round inside the dialog
   await page.keyboard.press("Tab");

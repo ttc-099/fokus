@@ -7,11 +7,12 @@ import { Link } from "react-router-dom";
 import { api, type RoadmapSummary } from "../services/api";
 import { roadmapsChanged } from "../services/events";
 import { dayFirst } from "../services/format";
+import { hueOf, lookOf } from "../services/look";
 import { offline } from "../services/offline";
 import { usePhone } from "../services/screen";
 import ConfirmDialog from "./ConfirmDialog";
-import { hueOf } from "./hue";
 import { IconTrash } from "./icons";
+import TopicIcon from "./TopicIcon";
 
 const RoadmapList = ({ roadmaps, onDeleted }: { roadmaps: RoadmapSummary[]; onDeleted: (id: number) => void }) => {
   const phone = usePhone();
@@ -44,12 +45,13 @@ const RoadmapList = ({ roadmaps, onDeleted }: { roadmaps: RoadmapSummary[]; onDe
       <ul className="roadmap-rows">
         {roadmaps.map((r) => (
           <li key={r.id}>
-            <Link to={`/roadmap/${r.id}`} className={`roadmap-row ${hueOf(r.id)}`}>
-              <span className="row-deck num">{r.done}/{r.total}<span className="sr-only"> modules done</span></span>
+            <Link to={`/roadmap/${r.id}`} className={`roadmap-row ${hueOf(r)}`}>
+              <span className="row-deck"><TopicIcon icon={lookOf(r).icon} size={44} /></span>
               <span className="row-text">
                 <span className="row-topic">{r.topic}</span>
                 <span className="row-next">{r.next ?? "Finished"}</span>
               </span>
+              <span className="row-count num">{r.done}/{r.total}<span className="sr-only"> modules done</span></span>
             </Link>
           </li>
         ))}
@@ -64,15 +66,15 @@ const RoadmapList = ({ roadmaps, onDeleted }: { roadmaps: RoadmapSummary[]; onDe
         {roadmaps.map((r) => {
           const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
           return (
-            <article className={`roadmap-card ${hueOf(r.id)}`} key={r.id}>
+            <article className={`roadmap-card ${hueOf(r)}`} key={r.id}>
               {/* the whole card is the link; the delete button stays on top of it */}
               <Link to={`/roadmap/${r.id}`} className="roadmap-card-link" aria-label={`Open ${r.topic}`} />
-              <div className="roadmap-card-banner">
+              <div className="roadmap-card-banner topic-banner">
                 <h3 className="roadmap-card-title">{r.topic}</h3>
-                <span className="roadmap-card-chip num">{r.done}/{r.total}</span>
+                <TopicIcon icon={lookOf(r).icon} size={88} />
               </div>
               <div className="roadmap-card-body">
-                <p className="roadmap-card-label">{r.next ? "Next module" : "Finished"}</p>
+                <p className="roadmap-card-label">{r.next ? "Next module" : "Finished"}<span className="num">{r.done}/{r.total} done</span></p>
                 <p className="roadmap-next title-medium">{r.next ?? "All modules done"}</p>
                 <div className="progress-bar" role="progressbar" aria-label={`${r.done} of ${r.total} modules done`}
                      aria-valuemin={0} aria-valuemax={r.total} aria-valuenow={r.done}>

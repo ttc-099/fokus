@@ -169,3 +169,21 @@ test("the admin tables scroll inside their cards on a phone", async ({ page }) =
     await fits(page, `admin${tab}`);
   }
 });
+
+test("the icon picker fits the screen, and its icons scroll inside it", async ({ page }) => {
+  const api = await apiClient(apiBase);
+  const name = uniqueName("pw_sheet");
+  await signUp(api, name);
+  const id = await seedRoadmap(name, "Origami", ["One", "Two"]);
+  await api.dispose();
+  await page.goto(`/fokus/login?next=/roadmap/${id}`);
+  await page.getByLabel("Username").fill(name);
+  await page.getByRole("textbox", { name: "Password" }).fill("pw-pass-123");
+  await page.locator("form button[type=submit]").click();
+  await page.getByRole("button", { name: "Change the icon and colour" }).click();
+  const sheet = page.getByRole("dialog", { name: "Icon and colour" });
+  await expect(sheet.getByRole("button", { name: "Save" })).toBeInViewport({ ratio: 1 });
+  await expect(sheet.locator(".look-preview")).toBeInViewport({ ratio: 1 });
+  expect(await sheet.locator(".look-icons").evaluate((el) => el.scrollHeight > el.clientHeight + 200)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

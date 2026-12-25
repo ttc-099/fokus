@@ -11,6 +11,7 @@ import { useOpened } from "../services/opened";
 import { usePageTitle } from "../services/pageTitle";
 import { usePhone } from "../services/screen";
 import { LoadError } from "../components/LoadError";
+import TopicIcon from "../components/TopicIcon";
 import Questions, { Result } from "../components/Questions";
 
 const count = (n: number) => `${n} question${n === 1 ? "" : "s"}`;
@@ -100,6 +101,7 @@ const Review = () => {
         </section>
       ) : !asking ? (
         <section className="review-start">
+          <TopicIcon icon="brain" size={112} />
           <h2>{count(review.due)} ready</h2>
           <p>
             They come from {review.modules} module{review.modules === 1 ? "" : "s"} you finished.

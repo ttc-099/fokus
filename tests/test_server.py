@@ -273,6 +273,19 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.call("/api/activity?offset=480")[1]["days"], {"2026-03-02": 1})
         self.assertEqual(self.call("/api/activity?offset=junk")[0], 200)
 
+    def test_a_picked_look_is_kept_and_a_bad_one_is_refused(self):
+        path = f"/api/roadmaps/{self.roadmap}"
+        self.assertIsNone(self.call(path)[1]["look"])
+        look = {"icon": "swan", "hue": 3}
+        self.assertEqual(self.call(path + "/look", look)[1]["look"], look)
+        self.assertEqual(self.call(path)[1]["look"], look)
+        self.assertEqual(self.call("/api/roadmaps")[1][0]["look"], look)
+        for bad in ({}, {"icon": "swan"}, {"icon": "../x", "hue": 1}, {"icon": "swan", "hue": 9},
+                    {"icon": "swan", "hue": True}, {"icon": 5, "hue": 1}):
+            self.assertEqual(self.call(path + "/look", bad)[0], 400)
+        self.assertEqual(self.call("/api/roadmaps/9999/look", look)[0], 404)
+        self.assertEqual(self.call(path)[1]["look"], look)
+
     def test_admin_figures_count_learners_and_recent_spend(self):
         def trace(tokens):
             return {"agents": [{"agent": "Builder", "ms": 1, "calls": [

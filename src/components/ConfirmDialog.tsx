@@ -36,7 +36,7 @@ const ConfirmDialog = ({ title, message, confirmLabel = "Delete", busy = false, 
 
   return (
     <div className="dialog-wrap">
-      <div className="sheet-backdrop" aria-hidden="true" onClick={onCancel} />
+      <div className="dialog-backdrop" aria-hidden="true" onClick={onCancel} />
       <div className="dialog-card" role="alertdialog" aria-modal="true" ref={card}
            aria-labelledby={`${id}-title`} aria-describedby={`${id}-message`}>
         <h2 className="title-medium" id={`${id}-title`}>{title}</h2>

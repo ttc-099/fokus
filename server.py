@@ -95,6 +95,9 @@ def init_db():
         cols = {r[1] for r in c.execute("PRAGMA table_info(roadmaps)")}
         if "trace" not in cols:
             c.execute("ALTER TABLE roadmaps ADD COLUMN trace TEXT")
+        # migration: the icon and colour a learner picked, null until then
+        if "look" not in cols:
+            c.execute("ALTER TABLE roadmaps ADD COLUMN look TEXT")
 
 
 # ---- passwords: scrypt with a random salt, constant-time compare
@@ -707,6 +710,7 @@ def roadmap_json(row, admin=False):
     trace = json.loads(row["trace"]) if row["trace"] else None
     return {"id": row["id"], "topic": row["topic"],
             "createdAt": row["created_at"],
+            "look": json.loads(row["look"]) if row["look"] else None,
             "modules": json.loads(row["modules"]),
             "trace": trace if admin else None,
             "traceTotals": trace_totals(trace) if admin else None}
@@ -718,6 +722,7 @@ def roadmap_summary(row):
     next_mod = modules[next_index]["title"] if next_index is not None else None
     return {"id": row["id"], "topic": row["topic"],
             "createdAt": row["created_at"],
+            "look": json.loads(row["look"]) if row["look"] else None,
             "total": len(modules),
             "done": sum(1 for m in modules if m.get("done")),
             "next": next_mod,
@@ -926,6 +931,9 @@ class Handler(SimpleHTTPRequestHandler):
         m = re.fullmatch(r"/api/roadmaps/(\d+)/(toggle|detail|resources|quiz)", path)
         if m:
             return self.handle_module(user, int(m.group(1)), m.group(2), body)
+        m = re.fullmatch(r"/api/roadmaps/(\d+)/look", path)
+        if m:
+            return self.handle_look(user, int(m.group(1)), body)
         m = re.fullmatch(r"/api/roadmaps/(\d+)", path)
         if m:
             return self.handle_delete(user, int(m.group(1)))
@@ -1254,6 +1262,20 @@ class Handler(SimpleHTTPRequestHandler):
                  json.dumps(trace)))
             row = load_owned(c, user["id"], cur.lastrowid)
         return self._json(200, roadmap_json(row, admin=bool(user["is_admin"])))
+
+    def handle_look(self, user, roadmap_id, body):
+        # the icon is a name the app knows, the colour one of its eight hues
+        icon, hue = body.get("icon"), body.get("hue")
+        if not (isinstance(icon, str) and re.fullmatch(r"[a-z0-9-]{1,40}", icon)
+                and type(hue) is int and 1 <= hue <= 8):
+            return self._json(400, {"error": "bad look"})
+        with db() as c:
+            c.execute("UPDATE roadmaps SET look = ? WHERE id = ? AND user_id = ?",
+                      (json.dumps({"icon": icon, "hue": hue}), roadmap_id, user["id"]))
+            row = load_owned(c, user["id"], roadmap_id)
+        if not row:
+            return self._json(404, {"error": "roadmap not found"})
+        return self._json(200, roadmap_json(row))
 
     def handle_module(self, user, roadmap_id, action, body):
         try:

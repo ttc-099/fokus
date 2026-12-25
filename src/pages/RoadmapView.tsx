@@ -7,12 +7,15 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, useAuth, type Roadmap } from "../services/api";
 import { offline, savedLabel } from "../services/offline";
 import { dayFirst } from "../services/format";
-import { IconBack, IconBookmark, IconCheck, IconChevron, IconTrash } from "../components/icons";
+import { IconBack, IconBookmark, IconCheck, IconChevron, IconEdit, IconTrash } from "../components/icons";
 import { roadmapsChanged } from "../services/events";
 import { usePageTitle } from "../services/pageTitle";
 import { usePhone } from "../services/screen";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { PageLoadError } from "../components/LoadError";
+import LookPicker from "../components/LookPicker";
+import TopicIcon from "../components/TopicIcon";
+import { hueOf, lookOf } from "../services/look";
 
 const RoadmapView = () => {
   const { user } = useAuth();
@@ -29,6 +32,7 @@ const RoadmapView = () => {
   const [actionError, setActionError] = useState("");
   const [asking, setAsking] = useState(false); // the delete dialog is open
   const [deleting, setDeleting] = useState(false);
+  const [dressing, setDressing] = useState(false); // the icon and colour picker is open
   usePageTitle(roadmap?.topic);
 
   // fetch the roadmap whenever the id in the url changes; fall back to a saved copy.
@@ -143,8 +147,12 @@ const RoadmapView = () => {
           <ConfirmDialog title="Delete roadmap" message={`Delete the roadmap "${roadmap.topic}"? This cannot be undone.`}
                          busy={deleting} onConfirm={remove} onCancel={() => setAsking(false)} />
         )}
+        {dressing && (
+          <LookPicker roadmap={roadmap} onClose={() => setDressing(false)}
+                      onSave={async (look) => { setRoadmap(await api.setLook(roadmap.id, look)); roadmapsChanged(); }} />
+        )}
         <div className="roadmap-head">
-          <div className="roadmap-head-main">
+          <div className={`roadmap-head-main topic-banner ${hueOf(roadmap)}`}>
             <h1 className="headline-small">{roadmap.topic}</h1>
             <p className="roadmap-progress-line">{doneCount} of {total} {moduleWord} done</p>
             <div className="progress-bar roadmap-bar" role="progressbar" aria-label="Modules done"
@@ -152,6 +160,12 @@ const RoadmapView = () => {
               <div className="progress-fill" style={{ width: `${percent}%` }} />
             </div>
             <p className="roadmap-facts">Started {dayFirst(roadmap.createdAt)}{finishedAt > 0 && `, finished ${dayFirst(finishedAt)}`}</p>
+            {fromCache ? <TopicIcon icon={lookOf(roadmap).icon} size={128} /> : (
+              <button type="button" className="look-open" onClick={() => setDressing(true)} aria-label="Change the icon and colour" title="Change the icon and colour">
+                <TopicIcon icon={lookOf(roadmap).icon} size={128} />
+                <span className="look-pen"><IconEdit size={16} /></span>
+              </button>
+            )}
           </div>
           {!allDone && (
             <div className="roadmap-head-cta">

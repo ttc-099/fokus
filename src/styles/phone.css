@@ -189,10 +189,10 @@
   /* the roadmap in hand is the top card of a deck */
   .continue-card {
     position: relative;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px 8px;
     margin-bottom: 14px;
-    padding: 24px 20px 20px;
+    padding: 20px;
     border-radius: 24px;
   }
   .continue-card::before,
@@ -202,19 +202,24 @@
     z-index: -1;
     height: 40px;
     border-radius: 0 0 24px 24px;
-    background: var(--hue);
+  }
+  .continue-card .topic-icon {
+    grid-row: 1;
+    width: 112px;
+    height: 112px;
   }
   .continue-card::before {
     left: 12px;
     right: 12px;
     bottom: -7px;
-    opacity: 0.5;
+    background: color-mix(in srgb, var(--hue) 30%, var(--canvas));
   }
   .continue-card::after {
     left: 26px;
     right: 26px;
     bottom: -14px;
-    opacity: 0.25;
+    z-index: -2;
+    background: color-mix(in srgb, var(--hue) 16%, var(--canvas));
   }
   .dash-grid {
     position: relative;
@@ -243,6 +248,7 @@
     order: 1;
   }
   .continue-side {
+    grid-column: 1 / -1;
     order: 2;
   }
   .continue-progress {
@@ -279,6 +285,7 @@
 
   /* one roadmap in a row, a small card of its deck in front */
   .roadmap-row {
+    isolation: isolate; /* the second card stays behind the first, on this row */
     display: flex;
     align-items: center;
     gap: 16px;
@@ -296,23 +303,26 @@
     flex-shrink: 0;
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 56px;
-    margin-right: 5px;
-    border-radius: 10px;
-    background: var(--hue);
-    color: var(--hue-ink);
-    font: 600 14px/20px var(--font-title);
-    isolation: isolate;
+    width: 60px;
+    height: 60px;
+    margin-right: 4px;
+    border-radius: 14px;
+    background: var(--tone);
   }
   .row-deck::before {
     content: "";
     position: absolute;
     z-index: -1;
-    inset: 5px -5px 5px 20px;
-    border-radius: 0 8px 8px 0;
-    background: var(--hue);
-    opacity: 0.4;
+    inset: 6px -5px 6px 30px;
+    border-radius: 0 10px 10px 0;
+    background: color-mix(in srgb, var(--hue) 30%, var(--canvas));
+  }
+  .row-deck .topic-icon {
+    border-radius: 14px;
+  }
+  .row-count {
+    margin-left: auto;
+    color: var(--on-surface-variant);
   }
   .row-text {
     display: grid;
@@ -415,6 +425,7 @@
     min-height: 220px;
   }
   .welcome-card {
+    --light: 140px;
     grid-area: 1 / 1;
     display: flex;
     flex-direction: column;
@@ -423,8 +434,6 @@
     height: 168px;
     padding: 14px;
     border-radius: 18px;
-    background: var(--hue);
-    color: var(--hue-ink);
     text-align: left;
     box-shadow: 0 0 0 4px var(--canvas);
   }
@@ -433,10 +442,7 @@
   }
   .welcome-card:nth-child(2) {
     transform: translate(104px, 14px) rotate(9deg);
-    padding-left: 30px; /* the middle card covers its edge */
-  }
-  .welcome-card:nth-child(2) .welcome-count {
-    align-self: flex-end;
+    padding-left: 28px; /* the middle card covers its edge */
   }
   .welcome-card:nth-child(3) {
     transform: translateY(-10px);
@@ -447,9 +453,8 @@
   .welcome-topic::first-letter {
     text-transform: uppercase;
   }
-  .welcome-count {
-    margin-top: auto;
-    font-weight: 600;
+  .welcome-card .topic-icon {
+    margin: auto auto 0;
   }
   .welcome-text {
     display: grid;
@@ -542,6 +547,16 @@
   }
   .shell-body:has(.course-side:not(.at-roadmap)) .main-canvas {
     padding-top: 16px;
+  }
+  .roadmap-head-main {
+    min-height: 160px;
+    padding: 20px 136px 20px 20px;
+    border-radius: 24px;
+  }
+  .look-open .topic-icon,
+  .roadmap-head-main > .topic-icon {
+    width: 104px;
+    height: 104px;
   }
   .module-hero {
     padding: 24px 20px;

@@ -6,6 +6,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import OfflineNotice from "../components/OfflineNotice";
+import TopicIcon from "../components/TopicIcon";
+import { suited } from "../services/icons";
 import { IconCheck } from "../components/icons";
 import { usePageTitle } from "../services/pageTitle";
 import { usePhone } from "../services/screen";
@@ -118,10 +120,9 @@ const Welcome = () => (
     <OfflineNotice />
     <div className="welcome-cards" aria-hidden="true">
       {DEMOS.map((demo, i) => (
-        <div key={demo.topic} className={`welcome-card cell-${[2, 5, 1][i]}`}>
+        <div key={demo.topic} className={`welcome-card topic-banner cell-${[2, 5, 3][i]}`}>
           <span className="welcome-topic">{demo.topic}</span>
-          <span>{demo.modules[0]}</span>
-          <span className="welcome-count num">{demo.done}/{demo.modules.length}</span>
+          <TopicIcon icon={suited(demo.topic)[0]} size={80} />
         </div>
       ))}
     </div>

@@ -329,6 +329,13 @@
   padding: 16px;
 }
 
+.dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  animation: fade-in 0.2s var(--ease);
+}
+
 .dialog-card {
   position: relative;
   display: grid;

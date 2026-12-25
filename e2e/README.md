@@ -23,8 +23,9 @@ GitHub Actions runs the backend tests in `tests/`, lint, the build and the defau
 - `ui` landing links, auth tabs and server errors shown inline, protected routes redirecting to the form with the destination remembered (and a crafted next kept inside the app), the not found page, sign in to dashboard, sign out clearing the session, roadmap cards with progress, the gate's message in the create box.
 - `ui.learning` a check from the first question to a saved pass, missed questions coming round again, a pass the server did not save, practising a finished module, the finished roadmap, the order of the dashboard.
 - `ui.review` a full review from the dashboard to the last answer, a wrong answer leading back to its guide, answers the server did not save, a second sitting, and nothing to review.
+- `ui.look` the icon that a topic brings, picking an icon and a colour, the same look on every page, leaving without saving, and a look the server did not save.
 - `ui.recovery` the delete dialog, Retry after a failed load, a saved copy without a connection, an ended session, sign out clearing the device, page titles.
 - `ui.generation` (opt in) one learner journey, dashboard to roadmap to module, guide and worked example render, quiz answered from the stored keys, pass, complete and continue, Done and Up next chips back on the roadmap.
-- `mobile` 390 px width, no horizontal overflow on any page, every tab, the bar inside a module, closing a daily review with the back button, every question on screen with its explanation, and how to continue after leaving a passed check.
+- `mobile` 390 px width, no horizontal overflow on any page, every tab, the bar inside a module, closing a daily review with the back button, the icon picker inside the screen, every question on screen with its explanation, and how to continue after leaving a passed check.
 
 Roadmaps that need no model are inserted straight into the instance database by the tests, which is why `node:sqlite` appears in the fixtures.

@@ -1,0 +1,249 @@
+/* the 3D icons, the pale banners they stand on, and the picker for both */
+
+.topic-icon {
+  flex-shrink: 0;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* a pale ground with light behind the icon, dark ink for the words */
+.topic-banner {
+  background-color: var(--tone);
+  background-image: radial-gradient(circle var(--light, 320px) at right 80px top 45%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.6) 20%, rgba(255, 255, 255, 0.3) 45%, rgba(255, 255, 255, 0.1) 70%, rgba(255, 255, 255, 0.03) 87%, rgba(255, 255, 255, 0));
+  color: color-mix(in srgb, var(--tone-ink) 22%, #17181c);
+}
+
+.topic-banner .topic-icon {
+  filter: drop-shadow(0 10px 10px color-mix(in srgb, var(--tone-ink) 26%, transparent));
+}
+
+.topic-banner .progress-fill {
+  background: var(--hue);
+}
+
+.topic-banner .btn-primary {
+  background: var(--hue);
+  color: var(--hue-ink);
+}
+
+/* ---------- the icon of a roadmap page opens the picker ---------- */
+.roadmap-head-main .progress-bar {
+  background: color-mix(in srgb, var(--tone-ink) 14%, transparent);
+}
+
+.look-open,
+.roadmap-head-main > .topic-icon {
+  position: absolute;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.look-open {
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.look-open .topic-icon {
+  display: block;
+  transition: transform 0.2s var(--ease);
+}
+
+@media (hover: hover) {
+  .look-open:hover .topic-icon {
+    transform: scale(1.05);
+  }
+}
+
+.look-open:active .topic-icon {
+  transform: scale(0.96);
+}
+
+.look-pen {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--on-surface);
+  box-shadow: var(--e1);
+}
+
+/* ---------- the picker ---------- */
+.look-wrap {
+  grid-template-rows: minmax(0, 1fr); /* the icons scroll, the card never outgrows the screen */
+}
+
+.look-wrap .look-card {
+  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+  gap: 16px;
+  width: min(480px, 100%);
+  height: min(720px, 100%);
+  padding: 16px 24px 24px;
+  border-radius: 24px;
+  outline: none;
+}
+
+.look-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: -8px;
+}
+
+.look-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 128px;
+  padding: 16px 20px;
+  border-radius: 20px;
+  transition: background-color 0.2s var(--ease);
+}
+
+.look-preview .topic-icon {
+  animation: look-in 0.25s var(--ease);
+}
+
+@keyframes look-in {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+.look-topic {
+  min-width: 0;
+  font: 700 22px/28px var(--font-title);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.look-hues,
+.look-icons {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.look-hues {
+  display: flex;
+  justify-content: space-between;
+}
+
+.look-hue {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--hue);
+  color: var(--hue-ink);
+  cursor: pointer;
+}
+
+.look-hue input,
+.look-icon input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.look-hue:has(:checked) {
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--hue);
+}
+
+.look-hue:has(:focus-visible),
+.look-icon:has(:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.look-search {
+  width: 100%;
+  height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  color: var(--on-surface);
+  font: 400 16px/24px var(--font-body);
+}
+
+.look-icons {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -8px;
+  padding: 4px 8px;
+}
+
+.look-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  grid-auto-rows: 64px;
+  gap: 8px;
+}
+
+.look-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: var(--r-lg);
+  background: #f5f6f8;
+}
+
+.look-icon:has(:checked) {
+  border-color: var(--on-surface);
+  background: var(--surface);
+}
+
+@media (hover: hover) {
+  .look-icon:hover {
+    background: var(--surface-variant);
+  }
+}
+
+.look-card > .btn-primary {
+  height: 48px;
+}
+
+@media (max-width: 860px) {
+  .dialog-wrap.look-wrap {
+    place-items: end stretch;
+    padding: 24px 0 0;
+  }
+
+  .look-wrap .look-card {
+    width: 100%;
+    height: min(760px, 100%);
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+    animation: look-up 0.28s var(--ease);
+  }
+
+  @keyframes look-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+}

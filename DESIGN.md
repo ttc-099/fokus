@@ -1,12 +1,13 @@
 # DESIGN.md for FOKUS
 
-A Google app for studying. The look is Material 3 in the Google theme, as in Google Classroom and Keep, with one expressive job given to colour. Each module takes a hue that follows it from the roadmap into the module page and the quiz.
+A Google app for studying. The look is Material 3 in the Google theme, as in Google Classroom and Keep, with one expressive job given to colour. Each roadmap takes a hue that follows it from the dashboard into its module pages.
 
 ## World
 
 - Reference points. Google Classroom for the course cards and the drawer navigation, Google Keep for the search bar and the tonal cards, Material 3 for every control and for the state layers.
 - Light theme is fixed. There are no dark tokens and no colour scheme switch, study time is daylight.
-- One accent and eight module hues. The accent is Google blue and does navigation, primary actions and links. The hues paint only the continue card, the roadmap banners, the chips and the track nodes, so colour always means a module.
+- The system uses one accent and eight hues. Google blue is the accent for navigation, primary actions and links. Each roadmap has one hue, chosen by the learner or assigned by the app, which colours its continue card and its banners, including the banner of a module page. Each module also has a hue for its chip and track node.
+- Topic banners use the pale tone of their hue with near black text, a soft white light on the right and one glossy 3D icon with a shadow in the same hue. The design reference is Airbnb, which places one 3D object on a plain background. A banner never holds more than one icon. Banner icons are Fluent Emoji, and no other icon style is mixed into a banner.
 - Surfaces are flat. Cards sit on a pale canvas with a hairline border and no shadow until they lift.
 
 ## Tokens
@@ -28,8 +29,9 @@ On a wide screen, a 64 px top bar holds the brand and the account. Below it sits
 - Landing. A wide screen shows a Google style hero with the brand, one sentence stating what the app does, two buttons and a live path demo drawn as tonal rows. A phone fits everything on one screen without scrolling, with three topic cards, the same headline and the two buttons at the bottom.
 - Sign in. A centred card with segmented Sign in and Create buttons, outlined fields with floating labels, and an inline error under the form.
 - Dashboard. The continue card appears first in the hue of its roadmap, with the activity calendar beside it. Each roadmap card uses its own hue as a banner with the title, a progress chip and the next module. The create card sits beside the grid with assist chips for a faster start. On a phone, the continue card sits on top of a card stack, the other roadmaps appear as short rows, the activity calendar shows this week until five weeks are requested, and the create box has its own tab. A new learner sees only the create card, because there is nothing to continue or count yet.
-- Roadmap. A Material head with the title, the progress ring and the meta, then the module track. Each node is a pill in the module hue and the current module has a tonal ring. The course outline below is a navigation list with a two line description and a clamp.
-- Module. A hero in the module hue with the title and the count, the Watch, Read and Check steps as segmented chips, and the content in section cards.
+- Roadmap. A Material head with the title, the progress bar, the date and the icon, then the module track. Each node is a pill in the module hue and the current module has a tonal ring. The course outline below is a navigation list with a two line description and a clamp.
+- Icon and colour. The picker opens as a bottom sheet on a phone and a dialog on a wide screen. The banner at the top previews the selection, icons matching the topic appear first and no changes apply until Save.
+- Module. A hero in the roadmap hue with the title and the count, the Watch, Read and Check steps as segmented chips, and the content in section cards.
 - Questions. Module checks and daily reviews show one question at a time, with the reason shown after each answer. The options are real radio inputs inside a fieldset with a legend. On a phone, they fill the whole screen, with a cross to leave, the progress beside it, the question on a card, and a green or red panel at the bottom with the reason and the next step. The back button of the phone closes them. The result shows one small card for each question.
 - Daily review. This covers questions from finished modules, with the module and topic shown above each one, and ends with a result that links to the guides for missed questions. A card on the dashboard and a count in the drawer or on the tab appear only when questions are ready. On a phone, the tab first shows how many questions are ready.
 - Settings and admin. Key and value tables, Google style data tables with hairline rows, segmented buttons for the windows, a tonal bar chart for usage, and chips for new, active and quiet users.
