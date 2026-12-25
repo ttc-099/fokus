@@ -20,7 +20,7 @@ FOKUS turns any topic into a learning roadmap of 5 to 12 modules and takes you t
 3. Open a module and get a guide. The guide is 150 to 220 words of tutor-style prose plus a worked example with numbered steps, written from two Wikipedia extracts on the module's title. The sources are listed under the guide.
 4. Watch and read further. Each module carries three YouTube videos found by search, ranked by title overlap with the module and checked for existence through oEmbed, plus five course search links to Coursera, Udemy, Khan Academy, freeCodeCamp and YouTube. No title is invented by the model.
 5. Take the check. **Start the check** writes three to five questions from the saved guide and the video titles, with recall, apply and trap questions. A score of two thirds unlocks **Complete and continue**.
-6. Track progress. The roadmap shows a segment bar with one segment per module, Done and Up next chips, and a Continue with module N line. The sidebar has a 35-day activity calendar and a count of modules done this week.
+6. Track progress. The roadmap shows a progress bar, Done and Up next chips, and a Continue with module N button. The dashboard has a five-week activity calendar in the learner's own time zone and a count of modules done this week.
 7. Keep a copy on the phone. **Save offline** stores a roadmap in the browser, a service worker precaches the app shell, and the APK wraps the same pages for Android.
 8. Run an instance. Admin accounts get a read-only console with users, roadmaps, tokens used, estimated spend and gate rejections. Admins never see the learner pages, and the backend refuses roadmap creation for them.
 
@@ -28,7 +28,7 @@ FOKUS turns any topic into a learning roadmap of 5 to 12 modules and takes you t
 
 | | |
 |---|---|
-| ![Dashboard](docs/screenshots/1-dashboard.png) **Dashboard.** The continue-learning card picks the started roadmap and its next module, **Resume** opens it, the create box turns a topic into a roadmap with **New roadmap**, and the cards below show each roadmap's segment bar and next module. | ![Roadmap](docs/screenshots/2-roadmap.png) **Roadmap.** One row per module on a progress rail. **Done** and **Up next** chips sit in the header, the open module lists its videos and its check, and **Continue with module N** jumps to the next one. |
+| ![Dashboard](docs/screenshots/1-dashboard.png) **Dashboard.** The continue-learning card picks the started roadmap and its next module, **Resume** opens it, the create box turns a topic into a roadmap with **New roadmap**, and the cards below show each roadmap's progress and next module. | ![Roadmap](docs/screenshots/2-roadmap.png) **Roadmap.** One row per module on a progress rail. **Done** and **Up next** chips sit in the header, the open module lists its videos and its check, and **Continue with module N** jumps to the next one. |
 | ![Module](docs/screenshots/3-module.png) **Module.** A three-step page. **Watch** embeds the verified videos, **Read** shows the guide and its worked example, and **Check** runs the quiz before **Complete and continue** marks the module done. | |
 
 ## How it works
@@ -43,6 +43,7 @@ Accounts use scrypt password hashes and HttpOnly session cookies. The AI endpoin
 
 - `src/` is the React app, with the dashboard, roadmap, module, settings and admin pages under `src/pages/` and the API client in `src/services/api.ts`.
 - `server.py` at the root is the deployed backend, and `ARCHITECTURE.md` and `PRODUCT.md` describe the pipeline and the product decisions.
+- `tests/` holds the backend tests, which replace the model, Wikipedia and YouTube with fakes, and `e2e/` holds the browser tests. Both run on every push through `.github/workflows/app.yml`.
 - `docs/pitch/` holds the rebuilt pitch deck with its slides and the script that renders them, and `docs/screenshots/` holds the images on this page.
 - `.github/workflows/android.yml` builds the APK and attaches it to the rolling `android-latest` release.
 - `multimodal_rag/` is the multimodal slide search package with its own README, tests, sample deck and CI workflow.
