@@ -45,6 +45,11 @@ Accounts use scrypt password hashes and HttpOnly session cookies. The AI endpoin
 - `server.py` at the root is the deployed backend, and `ARCHITECTURE.md` and `PRODUCT.md` describe the pipeline and the product decisions.
 - `docs/pitch/` holds the rebuilt pitch deck with its slides and the script that renders them, and `docs/screenshots/` holds the images on this page.
 - `.github/workflows/android.yml` builds the APK and attaches it to the rolling `android-latest` release.
+- `multimodal_rag/` is the multimodal slide search package with its own README, tests, sample deck and CI workflow.
+
+## Multimodal slide search
+
+`multimodal_rag/` is a companion experiment that lets a study question find the right lecture slide even when the slide is a diagram with no selectable text. It reads every page of a PDF two ways, as overlapping text chunks embedded with `all-MiniLM-L6-v2` and as a rendered picture embedded with CLIP, stores both in ChromaDB and fuses the two rankings. On a 20-question benchmark over a 10-slide sample deck the fused search ranks the right slide first for 18 questions, against 16 for CLIP alone and 10 for text alone. The architecture, the benchmark and the plain-language notes are in [multimodal_rag/README.md](multimodal_rag/README.md).
 
 ## Honest limits
 

@@ -1,0 +1,90 @@
+[
+  {
+    "mode": "text_only",
+    "total": 20,
+    "recall_at_1": 0.5,
+    "recall_at_3": 0.5,
+    "mrr": 0.5,
+    "mean_latency_ms": 84.11512775201118,
+    "by_category": {
+      "diagram_slide": {
+        "count": 10.0,
+        "recall_at_1": 0.0,
+        "recall_at_3": 0.0,
+        "mrr": 0.0
+      },
+      "text_slide": {
+        "count": 10.0,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "mrr": 1.0
+      }
+    }
+  },
+  {
+    "mode": "vision_only",
+    "total": 20,
+    "recall_at_1": 0.8,
+    "recall_at_3": 0.9,
+    "mrr": 0.8416666666666666,
+    "mean_latency_ms": 144.5751286999439,
+    "by_category": {
+      "diagram_slide": {
+        "count": 10.0,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "mrr": 1.0
+      },
+      "text_slide": {
+        "count": 10.0,
+        "recall_at_1": 0.6,
+        "recall_at_3": 0.8,
+        "mrr": 0.6833333333333333
+      }
+    }
+  },
+  {
+    "mode": "hybrid_rrf",
+    "total": 20,
+    "recall_at_1": 0.65,
+    "recall_at_3": 1.0,
+    "mrr": 0.825,
+    "mean_latency_ms": 175.7097468493157,
+    "by_category": {
+      "diagram_slide": {
+        "count": 10.0,
+        "recall_at_1": 0.4,
+        "recall_at_3": 1.0,
+        "mrr": 0.7
+      },
+      "text_slide": {
+        "count": 10.0,
+        "recall_at_1": 0.9,
+        "recall_at_3": 1.0,
+        "mrr": 0.95
+      }
+    }
+  },
+  {
+    "mode": "hybrid_zscore",
+    "total": 20,
+    "recall_at_1": 0.9,
+    "recall_at_3": 0.9,
+    "mrr": 0.9,
+    "mean_latency_ms": 204.8311502992874,
+    "by_category": {
+      "diagram_slide": {
+        "count": 10.0,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "mrr": 1.0
+      },
+      "text_slide": {
+        "count": 10.0,
+        "recall_at_1": 0.8,
+        "recall_at_3": 0.8,
+        "mrr": 0.8
+      }
+    }
+  }
+]

@@ -37,3 +37,14 @@ playwright-report/
 # screenshots from the audit script
 e2e/shots/
 e2e-instance.log
+
+# python caches, a local venv and the local chromadb / slide-image indexes
+# written by multimodal_rag/ (defaults are .fokus_chroma, .fokus_slides)
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.venv/
+.fokus_chroma*/
+.fokus_slides*/
