@@ -91,13 +91,24 @@ const ModuleView = () => {
   // every module opens with a clean check
   useEffect(() => { setAnswers([]); setSubmitted(false); setQuizError(""); setDetailError(""); setResError(""); }, [indexParam]);
 
+  // the guide and the videos load side by side, so an answer can predate the other one's.
+  // whatever is already on the page for a module stays when the newer copy lacks it
+  const show = (next: Roadmap) => setRoadmap((now) => now?.id !== next.id ? next : {
+    ...next,
+    modules: next.modules.map((x, i) => ({
+      ...x,
+      detail: x.detail ?? now.modules[i]?.detail,
+      resources: x.resources ?? now.modules[i]?.resources,
+    })),
+  });
+
   const fetchDetail = async (r: Roadmap, i: number, alive: () => boolean = () => true) => {
     setDetailPending(true);
     setDetailError("");
     try {
       const next = await api.moduleDetail(r.id, i);
       if (!alive()) return;
-      setRoadmap(next);
+      show(next);
       refreshSidebar();
     } catch (err) {
       if (alive()) setDetailError(err instanceof Error ? err.message : "The guide could not load right now.");
@@ -112,7 +123,7 @@ const ModuleView = () => {
     try {
       const next = await api.moduleResources(r.id, i);
       if (!alive()) return;
-      setRoadmap(next);
+      show(next);
       refreshSidebar();
     } catch (err) {
       if (alive()) setResError(err instanceof Error ? err.message : "Videos could not load right now.");
@@ -126,13 +137,12 @@ const ModuleView = () => {
     const m = roadmap.modules[index];
     let cancelled = false;
     const alive = () => !cancelled;
-    (async () => {
-      // modules from the bullet/section era lack the prose format (v2):
-      // regenerate those; original free-form texts stay untouched
-      const hasProse = !!m.detail?.v || !!m.fullContent;
-      if (!hasProse) await fetchDetail(roadmap, index, alive);
-      if (!m.resources) await fetchResources(roadmap, index, alive);
-    })();
+    // modules from the bullet/section era lack the prose format (v2), and a few were
+    // stored empty: regenerate those; original free-form texts stay untouched
+    const hasProse = (!!m.detail?.v && !!m.detail.content) || !!m.fullContent;
+    if (!hasProse) fetchDetail(roadmap, index, alive);
+    // a search that found nothing is worth another try on the next visit
+    if (!m.resources?.videos.length) fetchResources(roadmap, index, alive);
     return () => { cancelled = true; };
   }, [roadmap?.id, indexParam]); // eslint-disable-line
 
@@ -223,8 +233,9 @@ const ModuleView = () => {
   };
 
   const quiz = m.quiz;
-  // a quiz with no questions cannot be passed, so it does not count as one
-  const hasQuiz = !!quiz && quiz.questions.length > 0;
+  // a quiz with fewer questions than its pass mark cannot be passed, so it does not
+  // count as one and Start the check asks for a new one
+  const hasQuiz = !!quiz && quiz.questions.length >= Math.max(1, quiz.pass ?? 2);
   const score = hasQuiz ? quiz.questions.reduce((s, q, i) => s + (answers[i] === q.answer ? 1 : 0), 0) : 0;
   // the number of questions is set per module, so the pass mark travels with the quiz
   const passMark = hasQuiz ? (quiz.pass ?? Math.max(2, Math.ceil(quiz.questions.length * 2 / 3))) : 0;
@@ -270,8 +281,8 @@ const ModuleView = () => {
 
       <section className="section-card" id="watch" aria-label="Watch">
         <h3><span className="step-badge">{stepNumber("Watch")}</span> Watch</h3>
-        {resPending && !m.resources && <p className="content-loading" role="status"><span className="spinner" aria-hidden="true" /> Finding videos...</p>}
-        {resError && !m.resources && (
+        {resPending && !hasVideos && <p className="content-loading" role="status"><span className="spinner" aria-hidden="true" /> Finding videos...</p>}
+        {resError && !hasVideos && (
           <LoadError message={resError} onRetry={() => fetchResources(roadmap, index)} />
         )}
         {m.resources ? (
@@ -313,7 +324,7 @@ const ModuleView = () => {
                 </div>
               )}
             </>
-          ) : !resPending ? <p className="content-loading">No videos found for this module.</p> : null
+          ) : !resPending && !resError ? <p className="content-loading">No videos found for this module.</p> : null
         ) : !resPending && !resError ? <p className="content-loading">Videos load the first time you open a module</p> : null}
       </section>
 

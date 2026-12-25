@@ -12,11 +12,13 @@ import os
 import re
 import secrets
 import sqlite3
+import threading
 import time
 import traceback
 import urllib.parse
 import urllib.request
 from collections import defaultdict, deque
+from contextlib import contextmanager
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -48,10 +50,16 @@ SESSION_DAYS = 30
 
 
 # ---- storage: sqlite, one connection per request (thread safe by construction)
+@contextmanager
 def db():
+    # commits when the block ends, rolls back when it raises, and always closes
     conn = sqlite3.connect(DB)
     conn.row_factory = sqlite3.Row
-    return conn
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 def init_db():
@@ -218,8 +226,14 @@ def wiki_research(query, n=3):
 
 
 # ---- llm telemetry: every groq call logs tokens, latency, tok/s
-# (filled during a generation, drained by the agent pipeline below)
-LLM_CALLS = []
+# (filled during a generation, drained by the agent pipeline below).
+# one list per thread, so two people generating at once never mix their traces
+class _LlmCalls(threading.local):
+    def __init__(self):
+        self.items = []
+
+
+LLM_CALLS = _LlmCalls()
 
 # indicative groq pricing per million tokens (we ride the free tier,
 # but cost-per-request is a first-class metric in the ui)
@@ -259,11 +273,11 @@ def _groq_once(messages, max_tokens=1400):
                   timeout=45)
     dt = max(time.time() - t0, 0.001)
     u = r.get("usage") or {}
-    LLM_CALLS.append({"model": MODEL,
-                      "ms": int(dt * 1000),
-                      "prompt_tokens": u.get("prompt_tokens", 0),
-                      "completion_tokens": u.get("completion_tokens", 0),
-                      "tps": round(u.get("completion_tokens", 0) / dt, 1)})
+    LLM_CALLS.items.append({"model": MODEL,
+                            "ms": int(dt * 1000),
+                            "prompt_tokens": u.get("prompt_tokens", 0),
+                            "completion_tokens": u.get("completion_tokens", 0),
+                            "tps": round(u.get("completion_tokens", 0) / dt, 1)})
     text = r["choices"][0]["message"]["content"].strip()
     # strip markdown fences, take the outermost {...} block
     text = re.sub(r"^```(json)?|```$", "", text, flags=re.MULTILINE).strip()
@@ -290,12 +304,12 @@ def generate_modules(topic):
 
     def stage(name, fn):
         # run one agent, drain the llm calls it made into its trace entry
-        del LLM_CALLS[:]
+        LLM_CALLS.items = []
         t0 = time.time()
         out = fn()
         trace["agents"].append({"agent": name,
                                 "ms": int((time.time() - t0) * 1000),
-                                "calls": list(LLM_CALLS)})
+                                "calls": list(LLM_CALLS.items)})
         return out
 
     def research():
@@ -326,7 +340,8 @@ def generate_modules(topic):
         state["msgs"].append(
             {"role": "user",
              "content": f"Return the full roadmap as JSON. Your previous answer had {count} modules; it needs between 5 and 12, sized to the topic."})
-        return groq_chat(state["msgs"], max_tokens=4000).get("modules", [])
+        # a second answer that is still too long keeps its first twelve modules
+        return (groq_chat(state["msgs"], max_tokens=4000).get("modules") or [])[:12]
 
     sources = stage("Researcher", research)
     mods = stage("Builder", build)
@@ -387,9 +402,12 @@ def generate_detail(topic, title, index):
                   "watchout": str(worked.get("watchout", "")).strip()[:300]}
         if len(worked["steps"]) < 2:
             worked = None
+    content = str(data.get("content", "")).strip()
+    if len(content.split()) < 60:
+        raise ValueError("the guide came back empty or cut short")
     return {
         "v": 3,
-        "content": str(data.get("content", "")).strip(),
+        "content": content,
         "worked": worked,
         "sources": [{"title": s["title"], "url": s["url"]} for s in sources],
     }
@@ -445,6 +463,8 @@ def generate_quiz(topic, title, index, guide="", watched=None):
                         "why": str(q.get("why", "")).strip()})
     # 3 to 5 questions, and the pass mark is two thirds of whatever was asked
     out = out[:5]
+    if len(out) < 3:
+        raise ValueError("fewer than three usable questions")
     return {"v": 2, "questions": out, "pass": max(2, -(-len(out) * 2 // 3))}
 
 
@@ -705,7 +725,38 @@ def load_owned(c, user_id, roadmap_id):
     return row
 
 
+def is_usable(field, value):
+    # a stored answer worth serving again. anything else is generated afresh
+    if not value:
+        return False
+    if field == "detail":
+        return (value.get("v") or 0) >= 2 and bool(value.get("content"))
+    if field == "quiz":
+        questions = value.get("questions") or []
+        return len(questions) >= max(2, value.get("pass") or 2)
+    return bool(value.get("videos"))  # resources
+
+
+def update_module(user_id, roadmap_id, index, change):
+    # read, change one module and write back inside one write transaction. a guide takes
+    # seconds to generate, so writing back the copy read before it would undo anything the
+    # learner did meanwhile
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        row = load_owned(c, user_id, roadmap_id)
+        if not row:
+            return None
+        modules = json.loads(row["modules"])
+        change(modules[index])
+        c.execute("UPDATE roadmaps SET modules = ? WHERE id = ?",
+                  (json.dumps(modules), roadmap_id))
+        return load_owned(c, user_id, roadmap_id)
+
+
 # ---- request handler
+MAX_BODY = 64 * 1024
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=DIST, **kwargs)
@@ -736,6 +787,8 @@ class Handler(SimpleHTTPRequestHandler):
     def _read_body(self):
         try:
             length = int(self.headers.get("Content-Length") or 0)
+            if not 0 <= length <= MAX_BODY:
+                return None
             return json.loads(self.rfile.read(length) or b"{}")
         except Exception:
             return None
@@ -848,6 +901,13 @@ class Handler(SimpleHTTPRequestHandler):
             user = session_user(self)
             if not user:
                 return self._json(401, {"error": "not signed in"})
+            # minutes ahead of utc, so a module finished at 7 in the morning in kuala
+            # lumpur counts for that day and not the one before
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            try:
+                offset = max(-840, min(840, int(query.get("offset", ["0"])[0])))
+            except ValueError:
+                offset = 0
             days, week, total = {}, 0, None
             now = time.time()
             week_ago = now - 7 * 86400
@@ -859,7 +919,7 @@ class Handler(SimpleHTTPRequestHandler):
                     ts = mod.get("doneAt")
                     if not ts:
                         continue
-                    day = time.strftime("%Y-%m-%d", time.gmtime(ts))
+                    day = time.strftime("%Y-%m-%d", time.gmtime(ts + offset * 60))
                     days[day] = days.get(day, 0) + 1
                     total = (total or 0) + 1
                     if ts >= week_ago:
@@ -899,12 +959,13 @@ class Handler(SimpleHTTPRequestHandler):
             now = time.time()
             week_ago = now - 7 * 86400
             with db() as c:
-                users = c.execute("SELECT username, created_at FROM users").fetchall()
+                users = c.execute("SELECT username, created_at FROM users WHERE is_admin = 0").fetchall()
                 rows = c.execute(
                     "SELECT r.topic, r.created_at, r.modules, r.trace, u.username "
                     "FROM roadmaps r JOIN users u ON u.id = r.user_id "
                     "ORDER BY r.created_at DESC").fetchall()
-                c2 = c
+                rejected = c.execute(
+                    "SELECT value FROM counters WHERE name = 'gate_rejections'").fetchone()
             modules_total = modules_done = 0
             per_user, per_day = {}, {}
             day0 = time.strftime("%Y-%m-%d", time.gmtime(now - 13 * 86400))
@@ -950,10 +1011,10 @@ class Handler(SimpleHTTPRequestHandler):
             token_series = [{"day": d["day"], "tokens": tok_day.get(d["day"], 0)} for d in series]
             first = min((r["created_at"] for r in rows), default=None)
             span_days = max(1, (now - first) / 86400) if first else 14
-            month_proj = round(sum(tok_day.values()) / max(span_days, 1) * 0, 4)  # tokens/day avg below
-            tok_total = sum(t["tokens"] for t in [trace_totals(json.loads(r["trace"])) for r in rows if r["trace"]])
-            cost_total = sum(t["cost_usd"] for t in [trace_totals(json.loads(r["trace"])) for r in rows if r["trace"]])
-            month_cost = round(cost_total / min(span_days, 14 if not tok_day else 14) * 30, 4) if cost_total else 0.0
+            # the last fortnight's spend, stretched to 30 days
+            recent_cost = sum(trace_totals(json.loads(r["trace"]))["cost_usd"] for r in rows
+                              if r["trace"] and r["created_at"] >= now - 14 * 86400)
+            month_cost = round(recent_cost / min(span_days, 14) * 30, 4)
             try:
                 db_size = os.path.getsize(DB)
             except Exception:
@@ -968,8 +1029,7 @@ class Handler(SimpleHTTPRequestHandler):
                 "llm": {"calls": llm["calls"], "tokens": llm["tokens"],
                         "tps": round(llm["out_tokens"] / max(llm["ms"] / 1000, 0.001), 1),
                         "costUsd": round(llm["cost_usd"], 4)},
-                "gateRejections": (c2.execute("SELECT value FROM counters WHERE name = 'gate_rejections'")
-                                   .fetchone() or {"value": 0})["value"],
+                "gateRejections": rejected["value"] if rejected else 0,
                 "avgGenMs": round(sum(gen_ms) / len(gen_ms)) if gen_ms else 0,
                 "lastCreated": max((r["created_at"] for r in rows), default=None),
                 "tokenSeries": token_series,
@@ -1136,69 +1196,60 @@ class Handler(SimpleHTTPRequestHandler):
             index = -1
         with db() as c:
             row = load_owned(c, user["id"], roadmap_id)
-            if not row:
-                return self._json(404, {"error": "roadmap not found"})
-            modules = json.loads(row["modules"])
-            if index < 0 or index >= len(modules):
-                return self._json(400, {"error": "invalid module index"})
-            if action == "toggle":
-                # flip the done flag (and remember when) then save
-                if modules[index].get("done"):
-                    modules[index]["done"] = False
-                    modules[index].pop("doneAt", None)
+        if not row:
+            return self._json(404, {"error": "roadmap not found"})
+        modules = json.loads(row["modules"])
+        if index < 0 or index >= len(modules):
+            return self._json(400, {"error": "invalid module index"})
+
+        if action == "toggle":
+            # flip the done flag (and remember when) then save
+            def flip(module):
+                module["done"] = not module.get("done")
+                if module["done"]:
+                    module["doneAt"] = time.time()
                 else:
-                    modules[index]["done"] = True
-                    modules[index]["doneAt"] = time.time()
-                c.execute("UPDATE roadmaps SET modules = ? WHERE id = ?",
-                          (json.dumps(modules), roadmap_id))
-            elif action == "resources":
-                # real youtube videos + course deep links, generated once and stored
-                if modules[index].get("resources"):
-                    row = load_owned(c, user["id"], roadmap_id)
-                    return self._json(200, roadmap_json(row))
-                if not ai_allowed(self.client_ip()):
-                    return self._json(429, {"error": "rate limited, try again later"})
-                vids = youtube_videos(f'{row["topic"]} {modules[index]["title"]} tutorial')
-                modules[index]["resources"] = {
-                    "videos": vids,
-                    "links": course_links(row["topic"], modules[index]["title"])}
-                c.execute("UPDATE roadmaps SET modules = ? WHERE id = ?",
-                          (json.dumps(modules), roadmap_id))
-            elif action == "quiz":
-                # three quick questions per module, generated once and stored
-                if modules[index].get("quiz"):
-                    row = load_owned(c, user["id"], roadmap_id)
-                    return self._json(200, roadmap_json(row))
-                if not ai_allowed(self.client_ip()):
-                    return self._json(429, {"error": "rate limited, try again later"})
-                try:
-                    vids = (modules[index].get("resources") or {}).get("videos") or []
-                    modules[index]["quiz"] = generate_quiz(
-                        row["topic"], modules[index]["title"], index + 1,
-                        guide=(modules[index].get("detail") or {}).get("content", ""),
-                        watched=[v.get("title", "") for v in vids if v.get("title")])
-                except Exception:
-                    return self._json(502, {"error": "quiz generation failed, try again"})
-                c.execute("UPDATE roadmaps SET modules = ? WHERE id = ?",
-                          (json.dumps(modules), roadmap_id))
-            else:  # detail
-                # a guide is generated once and stored, like resources and the quiz
-                if modules[index].get("detail"):
-                    row = load_owned(c, user["id"], roadmap_id)
-                    return self._json(200, roadmap_json(row))
-                if not ai_allowed(self.client_ip()):
-                    return self._json(429, {"error": "rate limited, try again later"})
-                try:
-                    modules[index]["detail"] = generate_detail(
-                        row["topic"], modules[index]["title"], index + 1)
-                    # legacy flat text stays for old clients; structured wins on render
-                    modules[index]["fullContent"] = None
-                except Exception:
-                    return self._json(502, {"error": "ai generation failed, try again"})
-                c.execute("UPDATE roadmaps SET modules = ? WHERE id = ?",
-                          (json.dumps(modules), roadmap_id))
-            row = load_owned(c, user["id"], roadmap_id)
+                    module.pop("doneAt", None)
+            row = update_module(user["id"], roadmap_id, index, flip)
+        else:
+            # a guide, a video list and a check are each generated once and stored
+            module = modules[index]
+            if is_usable(action, module.get(action)):
+                return self._json(200, roadmap_json(row))
+            if not ai_allowed(self.client_ip()):
+                return self._json(429, {"error": "rate limited, try again later"})
+            try:
+                made = self.generate(action, row["topic"], module, index + 1)
+            except Exception:
+                what = "quiz" if action == "quiz" else "ai"
+                return self._json(502, {"error": f"{what} generation failed, try again"})
+
+            def keep(module):
+                # two tabs can ask for the same thing. the first answer stays
+                if not is_usable(action, module.get(action)):
+                    module[action] = made
+                    if action == "detail":
+                        module["fullContent"] = None
+            row = update_module(user["id"], roadmap_id, index, keep)
+        if not row:
+            return self._json(404, {"error": "roadmap not found"})
         return self._json(200, roadmap_json(row))
+
+    @staticmethod
+    def generate(action, topic, module, number):
+        title = module["title"]
+        if action == "detail":
+            return generate_detail(topic, title, number)
+        if action == "resources":
+            # real youtube videos + course deep links. a search that finds nothing is
+            # stored for its links and tried again on the next visit
+            return {"videos": youtube_videos(f"{topic} {title} tutorial"),
+                    "links": course_links(topic, title)}
+        videos = (module.get("resources") or {}).get("videos") or []
+        return generate_quiz(
+            topic, title, number,
+            guide=(module.get("detail") or {}).get("content", ""),
+            watched=[v["title"] for v in videos if v.get("title")])
 
     def handle_delete(self, user, roadmap_id):
         with db() as c:
@@ -1234,8 +1285,19 @@ class Handler(SimpleHTTPRequestHandler):
             return os.path.join(DIST, "index.html")
         return candidate
 
+    def list_directory(self, path):
+        self.send_error(404)
+
+    def send_response(self, code, message=None):
+        self._status = code
+        super().send_response(code, message)
+
     def end_headers(self):
-        self.send_header("Cache-Control", "no-store")
+        # vite puts a hash of the content in every name under assets/, so those files
+        # never change and a browser can keep them. everything else is always fetched
+        built = self.strip_prefix(self.path).startswith("/assets/") and self._status in (200, 304)
+        self.send_header("Cache-Control",
+                         "public, max-age=31536000, immutable" if built else "no-store")
         super().end_headers()
 
 
