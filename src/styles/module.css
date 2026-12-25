@@ -107,10 +107,12 @@
   position: absolute;
   inset: -5px 0;
 }
-.step-chip:hover,
-.source-chip:hover {
-  background: var(--state-hover);
-  text-decoration: none;
+@media (hover: hover) {
+  .step-chip:hover,
+  .source-chip:hover {
+    background: var(--state-hover);
+    text-decoration: none;
+  }
 }
 .step-chip svg,
 .source-chip svg {
@@ -219,9 +221,11 @@
   text-decoration: none;
   transition: background-color 0.15s var(--ease);
 }
-.video-now:hover {
-  background: rgba(11, 87, 208, 0.08);
-  text-decoration: none;
+@media (hover: hover) {
+  .video-now:hover {
+    background: rgba(11, 87, 208, 0.08);
+    text-decoration: none;
+  }
 }
 .video-list {
   display: flex;
@@ -252,8 +256,10 @@
   height: 1px;
   background: var(--outline-variant);
 }
-.video-row:hover {
-  background: var(--state-hover);
+@media (hover: hover) {
+  .video-row:hover {
+    background: var(--state-hover);
+  }
 }
 .video-row-title {
   flex: 1;
@@ -383,8 +389,10 @@
   overflow: hidden;
   transition: box-shadow 0.15s var(--ease);
 }
-.course-row:hover {
-  box-shadow: var(--e1);
+@media (hover: hover) {
+  .course-row:hover {
+    box-shadow: var(--e1);
+  }
 }
 .course-row::after {
   content: "";
@@ -395,8 +403,10 @@
   pointer-events: none;
   transition: opacity 0.15s var(--ease);
 }
-.course-row:hover::after {
-  opacity: 1;
+@media (hover: hover) {
+  .course-row:hover::after {
+    opacity: 1;
+  }
 }
 .course-row > * {
   position: relative;
@@ -462,54 +472,45 @@
   color: var(--error);
 }
 
-.quiz-block {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.quiz-block,
+.quiz-result {
+  /* the next question starts under the bars that stay on screen */
+  scroll-margin-top: calc(var(--bar-h) + 24px);
 }
-/* one fieldset per question, a low card */
+.quiz-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  /* the explanation grows into the page below; the question must not move for it */
+  overflow-anchor: none;
+}
+.quiz-progress {
+  display: grid;
+  gap: 8px;
+  font: 400 14px/20px var(--font-body);
+  color: var(--on-surface-variant);
+}
 .quiz-question {
   min-width: 0;
   margin: 0;
-  padding: 0 20px 20px;
+  padding: 0;
   border: 0;
-  border-radius: var(--r-md);
-  background: var(--surface-low);
 }
-/* a legend sits on the fieldset's top edge unless it floats */
 .quiz-q-text {
-  float: left;
-  width: 100%;
-  padding: 20px 0 8px;
-  margin: 0 0 4px;
-  font: 500 16px/24px var(--font-title);
+  padding: 0;
+  font: 500 18px/26px var(--font-title);
   color: var(--on-surface);
 }
-.quiz-q-text + * {
-  clear: both;
-}
-.quiz-kind {
-  display: flex;
-  width: fit-content;
-  align-items: center;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: var(--r-full);
-  font: 500 12px/16px var(--font-body);
-}
-.quiz-kind.apply {
-  background: var(--secondary-container);
-  color: var(--on-secondary-container);
-}
-.quiz-kind.trap {
-  background: var(--tertiary-container);
-  color: var(--on-tertiary-container);
+/* focus moves here by itself with each new question, so it draws no ring */
+.quiz-q-text:focus,
+.quiz-score:focus {
+  outline: none;
 }
 .quiz-options {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 16px;
 }
 /* a 48px radio row. the native radio stays in the DOM for the group
    semantics and the keyboard, the drawn one is what the eye follows */
@@ -519,7 +520,8 @@
   align-items: center;
   gap: 16px;
   min-height: 48px;
-  padding: 10px 16px;
+  padding: 11px 15px;
+  border: 1px solid var(--outline-variant);
   border-radius: var(--r-md);
   font: 400 16px/24px var(--font-body);
   color: var(--on-surface);
@@ -533,8 +535,10 @@
   height: 1px;
   margin: 0;
 }
-.quiz-opt:hover:not(:has(input:disabled)) {
-  background: var(--state-hover);
+@media (hover: hover) {
+  .quiz-opt:hover:not(:has(input:disabled)) {
+    background: var(--state-hover);
+  }
 }
 .quiz-opt:has(input:focus-visible) {
   outline: 2px solid var(--primary);
@@ -544,14 +548,17 @@
   cursor: default;
 }
 .quiz-opt.picked {
+  border-color: var(--primary);
   background: var(--primary-container);
   color: var(--on-primary-container);
 }
 .quiz-opt.correct {
+  border-color: var(--success);
   background: var(--success-container);
   color: var(--on-success-container);
 }
 .quiz-opt.wrong {
+  border-color: var(--error);
   background: var(--error-container);
   color: var(--on-error-container);
 }
@@ -603,44 +610,52 @@
   flex: 1;
   min-width: 0;
 }
-.quiz-opt-letter {
+.quiz-opt-mark {
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
+  display: inline-grid;
+}
+/* the explanation and the button. the space is always there, so nothing jumps under a thumb */
+.quiz-foot {
   display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(31, 31, 31, 0.08);
-  font: 500 12px/16px var(--font-body);
+  justify-items: start;
+  gap: 16px;
+  scroll-margin-bottom: 24px;
 }
 .quiz-why {
-  margin: 12px 0 0;
-  font: 400 14px/20px var(--font-body);
-  color: var(--on-surface-variant);
+  margin: 0;
+  max-width: 68ch;
+  font: 400 16px/24px var(--font-body);
+  color: var(--on-surface);
 }
-.quiz-why.ok {
-  color: var(--success);
+.quiz-why:empty {
+  display: none;
 }
 
-/* the result: one banner across the card */
+/* the result: what was right, what it means, and one way on */
 .quiz-result {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  padding: 16px 24px;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 20px 24px 24px;
   border-radius: var(--r-md);
-  background: var(--error-container);
-  color: var(--on-error-container);
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
 }
 .quiz-result.pass {
   background: var(--success-container);
   color: var(--on-success-container);
 }
-.quiz-score {
+.section-card .quiz-score {
   margin: 0;
-  font: 500 16px/24px var(--font-body);
+  font: 500 20px/28px var(--font-title);
+  color: inherit;
+}
+.quiz-result p {
+  font: 400 16px/24px var(--font-body);
+  color: inherit;
+}
+.quiz-result .btn-primary {
+  margin-top: 16px;
 }
 
 /* the way forward */
@@ -650,6 +665,12 @@
   align-items: center;
   gap: 8px;
   margin: 24px 0 8px;
+}
+.module-actions:empty {
+  display: none;
+}
+.module-courses {
+  margin: 32px 0 0;
 }
 .module-actions .error-text {
   margin: 0;
@@ -683,8 +704,10 @@
   overflow: hidden;
   transition: box-shadow 0.15s var(--ease);
 }
-.prevnext-btn:hover {
-  box-shadow: var(--e1);
+@media (hover: hover) {
+  .prevnext-btn:hover {
+    box-shadow: var(--e1);
+  }
 }
 .prevnext-btn::after {
   content: "";
@@ -695,8 +718,10 @@
   pointer-events: none;
   transition: opacity 0.15s var(--ease);
 }
-.prevnext-btn:hover::after {
-  opacity: 1;
+@media (hover: hover) {
+  .prevnext-btn:hover::after {
+    opacity: 1;
+  }
 }
 .prevnext-btn > * {
   position: relative;
@@ -742,8 +767,9 @@
     min-height: 40px;
   }
 
+  /* the bar above says all of this on a phone */
   .module-topbar {
-    margin-bottom: 8px;
+    display: none;
   }
   .module-hero {
     padding: 20px 16px;
@@ -792,20 +818,25 @@
   .quiz-intro-card {
     padding: 16px;
   }
-  .quiz-question {
-    padding: 0 12px 16px;
-  }
-  .quiz-q-text {
-    padding-top: 16px;
-  }
   .quiz-opt {
     gap: 12px;
-    padding: 8px 12px;
+    padding: 11px;
+  }
+  .quiz-block,
+  .quiz-result {
+    scroll-margin-top: calc(var(--bar-h) + 48px + 16px);
   }
   .quiz-result {
     padding: 16px;
   }
-  .module-actions .btn-primary {
+  .quiz-foot,
+  .quiz-result {
+    justify-items: stretch;
+  }
+  .quiz-foot .btn-primary,
+  .quiz-result .btn-primary,
+  .module-actions .btn-primary,
+  .module-actions .btn-outlined {
     width: 100%;
   }
   .prevnext {

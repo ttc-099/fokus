@@ -122,14 +122,6 @@
   gap: 16px;
 }
 
-/* links dressed as buttons keep their look on hover */
-.app-shell a.btn-primary:hover,
-.app-shell a.btn-secondary:hover,
-.app-shell a.btn-ghost:hover,
-.app-shell a.btn-danger-ghost:hover {
-  text-decoration: none;
-}
-
 /* ---------- navigation drawer ---------- */
 /* the column runs the full height of the page, its contents stay put under the app bar */
 .sidebar {
@@ -199,10 +191,12 @@
   transition: background-color 0.15s var(--ease);
 }
 
-.side-link:hover,
-.side-roadmap:hover {
-  background: var(--state-hover);
-  text-decoration: none;
+@media (hover: hover) {
+  .side-link:hover,
+  .side-roadmap:hover {
+    background: var(--state-hover);
+    text-decoration: none;
+  }
 }
 
 .side-ico {
@@ -219,9 +213,11 @@
   color: var(--on-secondary-container);
 }
 
-.side-link.active:hover,
-.side-roadmap.open:hover {
-  background: color-mix(in srgb, var(--on-secondary-container) 8%, var(--secondary-container));
+@media (hover: hover) {
+  .side-link.active:hover,
+  .side-roadmap.open:hover {
+    background: color-mix(in srgb, var(--on-secondary-container) 8%, var(--secondary-container));
+  }
 }
 
 .side-roadmaps {
@@ -301,8 +297,10 @@
   transition: background-color 0.15s var(--ease);
 }
 
-.side-signout:hover {
-  background: var(--state-hover);
+@media (hover: hover) {
+  .side-signout:hover {
+    background: var(--state-hover);
+  }
 }
 
 /* ---------- phone sheet: the drawer as a modal bottom sheet ---------- */
@@ -444,8 +442,10 @@
   flex-shrink: 0;
 }
 
-.offline-notice .icon-btn:hover {
-  background: color-mix(in srgb, var(--on-tertiary-container) 8%, transparent);
+@media (hover: hover) {
+  .offline-notice .icon-btn:hover {
+    background: color-mix(in srgb, var(--on-tertiary-container) 8%, transparent);
+  }
 }
 
 .offline-close {

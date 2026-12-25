@@ -66,12 +66,31 @@
   margin-top: 12px;
 }
 .roadmap-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
-  margin-top: 12px;
+  margin: 12px 0 20px;
   font: 400 14px/20px var(--font-body);
   color: var(--on-surface-variant);
+}
+/* the end of a roadmap: what was reached and what could come next */
+.finish-card {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 24px;
+  padding: 20px 24px 24px;
+  border-radius: var(--r-lg);
+  background: var(--success-container);
+  color: var(--on-success-container);
+}
+.finish-card p {
+  font: 400 14px/20px var(--font-body);
+}
+.finish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.finish-actions .btn-outlined {
+  background: var(--surface);
 }
 .roadmap-head-cta {
   flex-shrink: 0;
@@ -101,8 +120,10 @@
   text-align: left;
   transition: background-color 0.15s var(--ease);
 }
-.trace-toggle:hover {
-  background: var(--state-hover);
+@media (hover: hover) {
+  .trace-toggle:hover {
+    background: var(--state-hover);
+  }
 }
 .trace-toggle-title {
   font: 500 14px/20px var(--font-body);
@@ -124,12 +145,11 @@
   color: var(--on-surface-variant);
 }
 .trace-caret svg {
-  transform: rotate(90deg);
   transition: transform 0.2s var(--ease);
 }
 .trace-toggle[aria-expanded="true"] .trace-caret svg,
 .admin-user-toggle[aria-expanded="true"] .trace-caret svg {
-  transform: rotate(-90deg);
+  transform: rotate(180deg);
 }
 .trace-body {
   padding: 12px 24px 16px;
@@ -277,11 +297,15 @@
   pointer-events: none;
   transition: opacity 0.15s var(--ease);
 }
-.timeline-row:hover .timeline-card {
-  box-shadow: var(--e1);
+@media (hover: hover) {
+  .timeline-row:hover .timeline-card {
+    box-shadow: var(--e1);
+  }
 }
-.timeline-row:hover .timeline-card::after {
-  opacity: 1;
+@media (hover: hover) {
+  .timeline-row:hover .timeline-card::after {
+    opacity: 1;
+  }
 }
 .timeline-row:focus-visible {
   outline: none;
@@ -363,9 +387,11 @@
   text-decoration: none;
   transition: background-color 0.15s var(--ease);
 }
-.course-sub:hover {
-  background: var(--state-hover);
-  color: var(--on-surface);
+@media (hover: hover) {
+  .course-sub:hover {
+    background: var(--state-hover);
+    color: var(--on-surface);
+  }
 }
 .course-sub.current {
   background: var(--secondary-container);
@@ -410,9 +436,11 @@
   text-decoration: none;
   transition: background-color 0.15s var(--ease);
 }
-.course-item:hover {
-  background: var(--state-hover);
-  color: var(--on-surface);
+@media (hover: hover) {
+  .course-item:hover {
+    background: var(--state-hover);
+    color: var(--on-surface);
+  }
 }
 .course-ico {
   flex-shrink: 0;
@@ -449,8 +477,8 @@
   border-top: 1px solid #dadce0;
 }
 
-/* the phone bar that opens the outline, hidden on a wide screen */
-.course-toggle {
+/* the phone bar inside a module, hidden on a wide screen */
+.course-bar {
   display: none;
 }
 
@@ -462,12 +490,10 @@
   .roadmap-head {
     flex-direction: column;
     align-items: stretch;
-    gap: 16px;
+    gap: 0;
   }
-  .roadmap-head-cta {
-    padding-bottom: 0;
-  }
-  .roadmap-head-cta .btn-primary {
+  .roadmap-head-cta .btn-primary,
+  .finish-actions > * {
     width: 100%;
   }
   .roadmap-bar {
@@ -513,7 +539,10 @@
     height: auto;
     padding: 0;
   }
-  .sidebar.course-side {
+  .course-side.at-roadmap {
+    display: none;
+  }
+  .sidebar.course-side:not(.at-roadmap) {
     display: block;
     position: sticky;
     top: var(--bar-h);
@@ -534,14 +563,19 @@
   .course-tree {
     padding: 0;
   }
-  .course-toggle {
+  .course-bar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
+    padding: 0 8px 0 6px;
+  }
+  .course-toggle {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     min-height: 48px;
-    padding: 0 16px;
+    padding: 0 8px 0 4px;
     border: 0;
     background: none;
     color: var(--on-surface);
@@ -550,6 +584,7 @@
     cursor: pointer;
   }
   .course-toggle-topic {
+    flex: 1;
     min-width: 0;
     font: 500 16px/24px var(--font-title);
     overflow: hidden;
@@ -558,9 +593,18 @@
   }
   .course-toggle-count {
     flex-shrink: 0;
-    font: 500 14px/20px var(--font-body);
-    color: var(--primary);
+    font: 400 14px/20px var(--font-body);
+    color: var(--on-surface-variant);
     white-space: nowrap;
+  }
+  .course-toggle-caret {
+    flex-shrink: 0;
+    display: inline-grid;
+    color: var(--on-surface-variant);
+    transition: transform 0.15s var(--ease);
+  }
+  .course-toggle[aria-expanded="true"] .course-toggle-caret {
+    transform: rotate(180deg);
   }
   .course-modules {
     display: none;

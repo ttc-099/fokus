@@ -19,8 +19,8 @@ FOKUS turns any topic into a learning roadmap of 5 to 12 modules and takes you t
 2. Reject topics that cannot be taught. A nonsense scorer and a Wikipedia check stop keyboard mash, and a small model judge stops real words that are not subjects, such as banana. Both refusals come back with did-you-mean suggestions.
 3. Open a module and get a guide. The guide is 150 to 220 words of tutor-style prose plus a worked example with numbered steps, written from two Wikipedia extracts on the module's title. The sources are listed under the guide.
 4. Watch and read further. Each module carries three YouTube videos found by search, ranked by title overlap with the module and checked for existence through oEmbed, plus five course search links to Coursera, Udemy, Khan Academy, freeCodeCamp and YouTube. No title is invented by the model.
-5. Take the check. **Start the check** writes three to five questions from the saved guide and the video titles, with recall, apply and trap questions. A score of two thirds unlocks **Complete and continue**.
-6. Track progress. The roadmap shows a progress bar, Done and Up next chips, and a Continue with module N button. The dashboard has a five-week activity calendar in the learner's own time zone and a count of modules done this week.
+5. Take the check. **Start the check** writes three to five questions from the saved guide and the video titles, with recall, apply and trap questions. They come one at a time with the reason after each answer, and only the missed ones come round again. A score of two thirds marks the module as done and offers the next one.
+6. Track progress. The roadmap shows a progress bar, Done and Up next chips, and a button to start or continue with the next module. The roadmap studied last is the one the dashboard offers to resume. The dashboard has a five-week activity calendar in the learner's own time zone and a count of modules done this week.
 7. Keep a copy on the phone. **Save offline** stores a roadmap in the browser, a service worker precaches the app shell, and the APK wraps the same pages for Android.
 8. Run an instance. Admin accounts get a read-only console with users, roadmaps, tokens used, estimated spend and gate rejections. Admins never see the learner pages, and the backend refuses roadmap creation for them.
 
@@ -29,7 +29,7 @@ FOKUS turns any topic into a learning roadmap of 5 to 12 modules and takes you t
 | | |
 |---|---|
 | ![Dashboard](docs/screenshots/1-dashboard.png) **Dashboard.** The continue-learning card picks the started roadmap and its next module, **Resume** opens it, the create box turns a topic into a roadmap with **New roadmap**, and the cards below show each roadmap's progress and next module. | ![Roadmap](docs/screenshots/2-roadmap.png) **Roadmap.** One row per module on a progress rail. **Done** and **Up next** chips sit in the header, the open module lists its videos and its check, and **Continue with module N** jumps to the next one. |
-| ![Module](docs/screenshots/3-module.png) **Module.** A three-step page. **Watch** embeds the verified videos, **Read** shows the guide and its worked example, and **Check** runs the quiz before **Complete and continue** marks the module done. | |
+| ![Module](docs/screenshots/3-module.png) **Module.** A three-step page. **Watch** embeds the verified videos, **Read** shows the guide and its worked example, and **Check** asks a few questions, and passing them marks the module done. | |
 
 ## How it works
 

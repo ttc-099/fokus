@@ -7,7 +7,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, useAuth, type Roadmap } from "../services/api";
 import { offline, savedLabel } from "../services/offline";
 import { dayFirst } from "../services/format";
-import { IconBack, IconBookmark, IconCheck, IconNext, IconTrash } from "../components/icons";
+import { IconBack, IconBookmark, IconCheck, IconChevron, IconTrash } from "../components/icons";
 import { roadmapsChanged } from "../services/events";
 import { usePageTitle } from "../services/pageTitle";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -111,9 +111,7 @@ const RoadmapView = () => {
   const nextIndex = roadmap.modules.findIndex((x) => !x.done);
   const allDone = total > 0 && doneCount === total;
   const percent = total ? Math.round((doneCount / total) * 100) : 0;
-  // videos + course links collected across every module, once generated
-  const resourceCount = roadmap.modules.reduce(
-    (sum, m) => sum + (m.resources ? m.resources.videos.length + m.resources.links.length : 0), 0);
+  const finishedAt = allDone ? Math.max(...roadmap.modules.map((x) => x.doneAt ?? 0)) : 0;
 
   const moduleWord = total === 1 ? "module" : "modules";
 
@@ -149,28 +147,28 @@ const RoadmapView = () => {
                  aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount}>
               <div className="progress-fill" style={{ width: `${percent}%` }} />
             </div>
-            <div className="roadmap-facts">
-              <span className="fact">Started {dayFirst(roadmap.createdAt)}</span>
-              {allDone
-                ? <span className="fact">All modules complete</span>
-                : nextIndex >= 0 ? <span className="fact">{total - doneCount} to go</span> : null}
-              {resourceCount > 0 && (
-                <span className="fact">{resourceCount} resource{resourceCount === 1 ? "" : "s"} linked</span>
-              )}
+            <p className="roadmap-facts">Started {dayFirst(roadmap.createdAt)}{finishedAt > 0 && `, finished ${dayFirst(finishedAt)}`}</p>
+          </div>
+          {!allDone && (
+            <div className="roadmap-head-cta">
+              <Link to={`/roadmap/${roadmap.id}/m/${nextIndex}`} className="btn-primary">
+                {doneCount === 0 ? "Start module 1" : `Continue with module ${nextIndex + 1}`}
+              </Link>
             </div>
-          </div>
-          <div className="roadmap-head-cta">
-            <Link
-              to={`/roadmap/${roadmap.id}/m/${nextIndex >= 0 ? nextIndex : 0}`}
-              className="btn-primary"
-            >
-              {allDone
-                ? "Review from module 1"
-                : `Continue with module ${nextIndex + 1} of ${total}`}
-            </Link>
-          </div>
+          )}
         </div>
       </div>
+
+      {allDone && (
+        <section className="finish-card" aria-labelledby="finish-title">
+          <h2 className="title-medium" id="finish-title">You finished this roadmap</h2>
+          <p>Every module below stays open, and you can take any check again for practice.</p>
+          <div className="finish-actions">
+            <Link to="/" className="btn-primary">Learn something new</Link>
+            <Link to={`/roadmap/${roadmap.id}/m/0`} className="btn-outlined">Review from module 1</Link>
+          </div>
+        </section>
+      )}
 
       {/* generation trace: engine internals, admin accounts only */}
       {user?.isAdmin && roadmap.trace && roadmap.traceTotals && (
@@ -188,7 +186,7 @@ const RoadmapView = () => {
               {", "}{roadmap.traceTotals.tokens.toLocaleString()} tokens
               {", "}{roadmap.traceTotals.tps} tok/s
             </span>
-            <span className="trace-caret" aria-hidden="true"><IconNext size={16} /></span>
+            <span className="trace-caret" aria-hidden="true"><IconChevron size={18} /></span>
           </button>
           {traceOpen && (
             <div id="generation-trace" className="trace-body">

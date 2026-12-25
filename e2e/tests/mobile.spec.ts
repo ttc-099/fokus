@@ -1,4 +1,5 @@
 import { test, expect, ui, apiClient, signUp, uniqueName, seedRoadmap, apiBase } from "../fixtures";
+import { WRITTEN, answer, goOn } from "../learning";
 import type { Page } from "@playwright/test";
 
 // 390 px wide: nothing may stick out of the viewport and every page must stay usable
@@ -34,20 +35,24 @@ test("a learner with a roadmap can open every page of it on a phone", async ({ p
   await page.locator(".roadmap-card").first().click();
   await expect(page.locator(".cell-name").first()).toBeVisible();
   await fits(page, "roadmap");
-  const toggle = page.locator(".course-toggle");
-  if (await toggle.isVisible()) {
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await toggle.click();
-  }
+  // the page is the list of modules, so the bar that opens that list stays away
+  await expect(page.locator(".course-bar")).toBeHidden();
 
   await page.locator(".cell-name").first().click();
   await expect(page.getByRole("heading", { name: /Watch/ })).toBeVisible();
   await fits(page, "module");
+  const toggle = page.locator(".course-toggle");
+  await expect(toggle).toContainText("Module 1 of 5");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.locator(".course-sub", { hasText: "Wet folding" }).click();
+  await expect(toggle).toContainText("Module 4 of 5");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await page.getByRole("link", { name: "Back to the roadmap" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Origami");
 });
 
-test("a long topic is cut at its end in the way back from a module, never at its start", async ({ page }) => {
+test("a long topic is cut at its end in the bar of a module, never at its start", async ({ page }) => {
   const api = await apiClient(apiBase);
   const name = uniqueName("pw_back");
   await signUp(api, name);
@@ -57,10 +62,41 @@ test("a long topic is cut at its end in the way back from a module, never at its
   await page.getByPlaceholder("3-24 letters, numbers or _").fill(name);
   await page.getByPlaceholder("At least 6 characters").fill("pw-pass-123");
   await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
-  const topic = page.locator(".module-back-topic");
-  const [text, count] = [(await topic.boundingBox())!, (await page.locator(".module-count").boundingBox())!];
+  const topic = page.locator(".course-toggle-topic");
+  const [text, count] = [(await topic.boundingBox())!, (await page.locator(".course-toggle-count").boundingBox())!];
   expect(text.x).toBeGreaterThanOrEqual(16);
   expect(text.x + text.width).toBeLessThanOrEqual(count.x);
+});
+
+test("on a phone every question stays on the screen with its explanation and the way on", async ({ page }) => {
+  // without the glide the page is in its final place at once, so it can be measured
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(/youtube/, (r) => r.abort());
+  const api = await apiClient(apiBase);
+  const name = uniqueName("pw_quiz");
+  await signUp(api, name);
+  const id = await seedRoadmap(name, "Databases", ["Tables", "Keys"], WRITTEN);
+  await api.dispose();
+  await page.goto(`/fokus/login?next=/roadmap/${id}/m/0`);
+  await page.getByPlaceholder("3-24 letters, numbers or _").fill(name);
+  await page.getByPlaceholder("At least 6 characters").fill("pw-pass-123");
+  await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+  await page.getByRole("button", { name: "Start the check" }).click();
+  // clear of the two bars at the top and of the bottom edge
+  const onScreen = async (selector: string) => {
+    const box = (await page.locator(selector).boundingBox())!;
+    expect(box.y, `${selector} is under the bars`).toBeGreaterThanOrEqual(112);
+    expect(box.y + box.height, `${selector} is below the screen`).toBeLessThanOrEqual(844);
+  };
+  for (let i = 0; i < 4; i++) {
+    await answer(page, i !== 1);
+    await onScreen(".quiz-q-text");
+    await onScreen(".quiz-foot");
+    await goOn(page);
+  }
+  await expect(page.getByText("3 of 4 correct")).toBeVisible();
+  await onScreen(".quiz-result");
+  await fits(page, "quiz result");
 });
 
 test("the admin tables scroll inside their cards on a phone", async ({ page }) => {

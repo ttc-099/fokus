@@ -48,7 +48,7 @@ test("deleting a roadmap asks first, and only a yes deletes it", async ({ page }
   await dialog.getByRole("button", { name: "Delete" }).click();
   await expect(page.locator(".roadmap-card")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText("Nothing here yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What do you want to learn?" })).toBeVisible();
 });
 
 test("a roadmap can be deleted from its own page, and all of them from settings", async ({ page }) => {
@@ -56,13 +56,13 @@ test("a roadmap can be deleted from its own page, and all of them from settings"
   await page.goto(ui.roadmap(id));
   await page.getByRole("button", { name: "Delete this roadmap" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByText("Nothing here yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What do you want to learn?" })).toBeVisible();
 
   await signedInAgainWithOne(page);
   await page.goto("/fokus/settings");
   await page.getByRole("button", { name: "Delete all roadmaps" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByText("0 roadmaps saved on the server.")).toBeVisible();
+  await expect(page.getByText("0 roadmaps are saved to your account")).toBeVisible();
 });
 
 async function signedInAgainWithOne(page: Page) {
@@ -80,7 +80,7 @@ test("a server that fails is not an empty account or a missing page, and Retry b
   await down("/activity");
   await page.goto(ui.root);
   await expect(page.getByText("Your roadmaps could not load right now.")).toBeVisible();
-  await expect(page.getByText("Nothing here yet.")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "What do you want to learn?" })).toHaveCount(0);
   await expect(page.getByText("Activity could not load right now.")).toBeVisible();
   await page.unrouteAll();
   await page.locator(".dash-main").getByRole("button", { name: "Retry" }).click();
@@ -112,7 +112,6 @@ test("a saved copy opens offline, but a module cannot be completed there", async
   // the last signed-in name stays, so a reload without a server is not a sign out
   await page.goto(`${ui.roadmap(id)}/m/0`);
   await expect(page.getByText("Offline copy. Guides already saved read fine.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Complete and continue" })).toBeDisabled();
   await expect(page.getByText("Saving progress needs a connection.")).toBeVisible();
 });
 

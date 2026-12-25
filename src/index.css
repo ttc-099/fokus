@@ -140,9 +140,11 @@ a {
   color: var(--primary);
   text-decoration: none;
 }
-a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) {
+  p a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 button,
@@ -217,9 +219,11 @@ h1.page-title {
   background: var(--primary);
   color: var(--on-primary);
 }
-.btn-primary:hover:not(:disabled) {
-  box-shadow: var(--e1);
-  background: #1a63d8;
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    box-shadow: var(--e1);
+    background: #1a63d8;
+  }
 }
 .btn-primary:active:not(:disabled) {
   background: #1a63d8;
@@ -228,16 +232,20 @@ h1.page-title {
   background: var(--secondary-container);
   color: var(--on-secondary-container);
 }
-.btn-secondary:hover:not(:disabled) {
-  box-shadow: var(--e1);
+@media (hover: hover) {
+  .btn-secondary:hover:not(:disabled) {
+    box-shadow: var(--e1);
+  }
 }
 .btn-ghost {
   background: transparent;
   color: var(--primary);
   padding: 0 16px;
 }
-.btn-ghost:hover:not(:disabled) {
-  background: rgba(11, 87, 208, 0.08);
+@media (hover: hover) {
+  .btn-ghost:hover:not(:disabled) {
+    background: rgba(11, 87, 208, 0.08);
+  }
 }
 .btn-danger {
   background: var(--error);
@@ -248,8 +256,10 @@ h1.page-title {
   color: var(--error);
   padding: 0 16px;
 }
-.btn-danger-ghost:hover:not(:disabled) {
-  background: var(--error-container);
+@media (hover: hover) {
+  .btn-danger-ghost:hover:not(:disabled) {
+    background: var(--error-container);
+  }
 }
 .btn-primary:disabled,
 .btn-secondary:disabled,
@@ -279,8 +289,10 @@ h1.page-title {
   position: relative;
   transition: background-color 0.15s var(--ease);
 }
-.icon-btn:hover:not(:disabled) {
-  background: var(--state-hover);
+@media (hover: hover) {
+  .icon-btn:hover:not(:disabled) {
+    background: var(--state-hover);
+  }
 }
 .icon-btn:active:not(:disabled) {
   background: var(--state-press);
@@ -404,13 +416,6 @@ h1.page-title {
 .loading {
   font: 400 14px/20px var(--font-body);
   color: var(--on-surface-variant);
-}
-.empty-state {
-  padding: 32px 24px;
-  border: 1px dashed var(--outline-variant);
-  border-radius: var(--r-md);
-  color: var(--on-surface-variant);
-  text-align: center;
 }
 .spinner {
   display: inline-block;

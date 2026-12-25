@@ -1,6 +1,6 @@
 // src/pages/ModuleView.tsx
-// one module as a guided player: watch the video, read the guide,
-// pass the short check, then continue to the next module.
+// one module as a guided player: watch the video, read the guide, pass the short
+// check. a pass marks the module done and offers the next one.
 
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -8,6 +8,8 @@ import { api, ApiError, type Roadmap, type SourceLink } from "../services/api";
 import { offline } from "../services/offline";
 import { usePageTitle } from "../services/pageTitle";
 import { LoadError, PageLoadError } from "../components/LoadError";
+import { reveal } from "../services/scroll";
+import Quiz from "../components/Quiz";
 import {
   IconBack, IconBook, IconCheck, IconExternal, IconNext, IconPlay, IconQuiz, IconAlert,
 } from "../components/icons";
@@ -52,9 +54,10 @@ const ModuleView = () => {
   const openTitle = roadmap?.modules[index]?.title;
   usePageTitle(openTitle && `Module ${index + 1}, ${openTitle}`);
 
-  // the check state for this module
-  const [answers, setAnswers] = useState<number[]>([]);
-  const [submitted, setSubmitted] = useState(false);
+  // the check of this module: opened, passed on this visit, and its own fetch
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [justPassed, setJustPassed] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [quizLoading, setQuizLoading] = useState(false);
   const [quizError, setQuizError] = useState("");
 
@@ -89,7 +92,7 @@ const ModuleView = () => {
   useEffect(() => { load(Number(id) !== roadmap?.id); }, [id, indexParam]);
 
   // every module opens with a clean check
-  useEffect(() => { setAnswers([]); setSubmitted(false); setQuizError(""); setDetailError(""); setResError(""); }, [indexParam]);
+  useEffect(() => { setQuizOpen(false); setJustPassed(false); setQuizError(""); setDetailError(""); setResError(""); }, [indexParam]);
 
   // the guide and the videos load side by side, so an answer can predate the other one's.
   // whatever is already on the page for a module stays when the newer copy lacks it
@@ -150,10 +153,7 @@ const ModuleView = () => {
   // and videos above it have settled
   useEffect(() => {
     if (!hash || !roadmap || detailPending || resPending) return;
-    const el = document.getElementById(hash.slice(1));
-    if (!el) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    reveal(document.getElementById(hash.slice(1)), "start");
   }, [hash, indexParam, roadmap?.id, detailPending, resPending]); // eslint-disable-line
 
   if (missing) {
@@ -202,33 +202,41 @@ const ModuleView = () => {
     }
   };
 
-  // one tap: mark done if needed, then move to the next module
-  const completeAndContinue = async () => {
-    if (!m.done) {
-      try { setRoadmap(await api.toggleModule(roadmap.id, index)); refreshSidebar(); }
-      catch (err) {
-        setActionError(err instanceof Error ? err.message : "The module could not be marked done.");
-        return;
-      }
-    }
-    if (!isLast) {
-      navigate(`/roadmap/${roadmap.id}/m/${index + 1}`);
-    } else {
-      navigate(`/roadmap/${roadmap.id}`);
+  // where the way forward leads: the next module, or the finished roadmap
+  const onward = isLast ? `/roadmap/${roadmap.id}` : `/roadmap/${roadmap.id}/m/${index + 1}`;
+  const onwardLabel = isLast ? "Back to the roadmap" : `Continue to module ${index + 2}`;
+
+  // the server flips the mark, so this only ever runs for a module that is not done
+  const markDone = async () => {
+    if (m.done || saving) return true;
+    setSaving(true);
+    setActionError("");
+    try {
+      setRoadmap(await api.toggleModule(roadmap.id, index));
+      refreshSidebar();
+      return true;
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "The module could not be marked as done.");
+      return false;
+    } finally {
+      setSaving(false);
     }
   };
 
+  // a check written earlier is already on the page and opens without the server
   const startQuiz = async () => {
     setQuizError("");
+    if (hasQuiz) {
+      setQuizOpen(true);
+      return;
+    }
     setQuizLoading(true);
     try {
-      const r = await api.moduleQuiz(roadmap.id, index);
-      setRoadmap(r);
+      setRoadmap(await api.moduleQuiz(roadmap.id, index));
       refreshSidebar();
-      setAnswers([]);
-      setSubmitted(false);
+      setQuizOpen(true);
     } catch {
-      setQuizError("The check could not load right now. You can still continue.");
+      setQuizError("The check could not load right now. Try again, or mark the module as done yourself.");
     } finally {
       setQuizLoading(false);
     }
@@ -238,15 +246,8 @@ const ModuleView = () => {
   // a quiz with fewer questions than its pass mark cannot be passed, so it does not
   // count as one and Start the check asks for a new one
   const hasQuiz = !!quiz && quiz.questions.length >= Math.max(1, quiz.pass ?? 2);
-  const score = hasQuiz ? quiz.questions.reduce((s, q, i) => s + (answers[i] === q.answer ? 1 : 0), 0) : 0;
   // the number of questions is set per module, so the pass mark travels with the quiz
   const passMark = hasQuiz ? (quiz.pass ?? Math.max(2, Math.ceil(quiz.questions.length * 2 / 3))) : 0;
-  const quizPassed = hasQuiz && submitted && score >= passMark;
-  const allAnswered = hasQuiz && quiz.questions.every((_, i) => answers[i] !== undefined);
-  // the check gates continuing. offline it cannot be generated, and a check that
-  // could not be generated must never trap the learner, so neither gates
-  const checkRequired = hasQuiz || !offlineMode;
-  const canContinue = m.done || !checkRequired || quizPassed || !!quizError;
   // progress is kept on the server, so offline a module cannot be marked done
   const cannotSave = offlineMode && !m.done;
 
@@ -369,133 +370,67 @@ const ModuleView = () => {
         ) : !detailPending && !detailError ? (
           <p className="content-loading">No guide has been written for this module yet.</p>
         ) : null}
-        {m.resources && m.resources.links.length > 0 && (
-          <>
-            <h3>Courses to go deeper</h3>
-            <div className="link-list link-list-page">
-              {m.resources.links.map((l) => (
-                <a key={l.url} className="course-row" href={l.url} target="_blank" rel="noopener noreferrer" title={l.name}>
-                  <span className="course-platform">{l.platform}</span>
-                  <span className="course-name">{l.name}</span>
-                  <IconExternal size={16} />
-                </a>
-              ))}
-            </div>
-          </>
-        )}
       </section>
 
       <section className="section-card" id="check" aria-label="Check">
         <h2><span className="step-badge">{stepNumber("Check")}</span> Check</h2>
-        {!hasQuiz && !quizLoading && offlineMode && (
-          <p className="quiz-intro">This check has not been generated yet, which needs a connection.</p>
-        )}
-        {!hasQuiz && !quizLoading && !offlineMode && (
+        {!hasQuiz && offlineMode ? (
+          <p className="quiz-intro">This check has not been written yet, and writing it needs a connection.</p>
+        ) : quizLoading ? (
+          <p className="content-loading" role="status"><span className="spinner" aria-hidden="true" /> Writing your questions...</p>
+        ) : hasQuiz && quizOpen ? (
+          <Quiz key={index} quiz={quiz} passMark={passMark}
+                onPass={() => { setJustPassed(true); if (!cannotSave) markDone(); }}>
+            {m.done ? (
+              <>
+                <p>{doneCount === total ? "That was the last one. Every module in this roadmap is done." : "This module is done."}</p>
+                <Link to={onward} className="btn-primary">{onwardLabel}</Link>
+              </>
+            ) : cannotSave ? (
+              <p>Saving progress needs a connection, so this module is not marked as done yet.</p>
+            ) : saving ? (
+              <p className="content-loading" role="status"><span className="spinner" aria-hidden="true" /> Saving your progress...</p>
+            ) : (
+              <>
+                <p>Your result is not saved yet.</p>
+                <button type="button" className="btn-primary" onClick={markDone}>Save my progress</button>
+              </>
+            )}
+          </Quiz>
+        ) : (
           <div className="quiz-intro-card">
             <p className="quiz-intro">
-              A short check on what this module covered, a few questions, some asking you to use
-              the idea rather than recall it. Pass the check and the next module unlocks.
+              {m.done
+                ? "You have finished this module. You can take the check again for practice."
+                : "A few questions on what this module covered. Pass them and the module is marked as done."}
             </p>
             <div className="quiz-intro-actions">
-              <button type="button" className="btn-primary" onClick={startQuiz}>Start the check</button>
+              <button type="button" className={m.done ? "btn-outlined" : "btn-primary"} onClick={startQuiz}>
+                {m.done ? "Take the check again" : "Start the check"}
+              </button>
               {quizError && <p className="quiz-error" role="alert"><IconAlert size={15} /> {quizError}</p>}
             </div>
           </div>
         )}
-
-        {quizLoading && <p className="content-loading" role="status"><span className="spinner" aria-hidden="true" /> Writing your questions...</p>}
-
-        {hasQuiz && (
-          <div className="quiz-block">
-            {quiz.questions.map((q, qi) => (
-              <fieldset className="quiz-question" key={qi} disabled={submitted}>
-                <legend className="quiz-q-text">{qi + 1}. {q.q}</legend>
-                {q.kind && q.kind !== "recall" && (
-                  <span className={`quiz-kind ${q.kind}`}>
-                    {q.kind === "apply" ? "Applying it" : "Common mistake"}
-                  </span>
-                )}
-                <div className="quiz-options">
-                  {q.options.map((opt, oi) => {
-                    const picked = answers[qi] === oi;
-                    const correct = submitted && oi === q.answer;
-                    const wrong = submitted && picked && oi !== q.answer;
-                    return (
-                      <label
-                        key={oi}
-                        className={`quiz-opt ${picked ? "picked" : ""} ${correct ? "correct" : ""} ${wrong ? "wrong" : ""}`}
-                      >
-                        <input
-                          type="radio"
-                          name={`check-q-${qi}`}
-                          value={oi}
-                          checked={picked}
-                          onChange={() => {
-                            const next = [...answers];
-                            next[qi] = oi;
-                            setAnswers(next);
-                          }}
-                        />
-                        <span className="quiz-radio" aria-hidden="true" />
-                        <span className="quiz-opt-text">{opt}</span>
-                        <span className="quiz-opt-letter" aria-hidden="true">{"ABCD"[oi]}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-                {submitted && (
-                  <p className={`quiz-why ${answers[qi] === q.answer ? "ok" : ""}`}>
-                    {answers[qi] === q.answer ? "Correct. " : `Not quite, the answer is ${"ABCD"[q.answer]}. `}
-                    {q.why}
-                  </p>
-                )}
-              </fieldset>
-            ))}
-
-            {!submitted ? (
-              <button type="button" className="btn-primary" disabled={!allAnswered} onClick={() => setSubmitted(true)}>
-                Check my answers
-              </button>
-            ) : (
-              <div className={`quiz-result ${quizPassed ? "pass" : ""}`} aria-live="polite">
-                <p className={quizPassed ? "quiz-score ok" : "quiz-score"}>
-                  {score} of {quiz.questions.length} correct.
-                  {quizPassed
-                    ? " The next module is unlocked below."
-                    : ` ${passMark} needed to pass. Try once more.`}
-                </p>
-                {!quizPassed && (
-                  <button type="button" className="btn-secondary" onClick={() => setSubmitted(false)}>
-                    Try again
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        )}
       </section>
 
+      {/* a pass carries its own way forward, so this is for coming back to a finished module,
+          and for a check that would not load: that must never trap the learner */}
       <div className="module-actions">
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={completeAndContinue}
-          disabled={cannotSave || !canContinue}
-        >
-          <IconCheck size={17} />
-          {m.done
-            ? (isLast ? "Back to the roadmap" : "Continue to next module")
-            : (isLast ? "Complete this module" : "Complete and continue")}
-        </button>
-        {actionError && <p className="error-text" role="alert">{actionError}</p>}
-        {m.done && (
-          <button type="button" className="btn-ghost small-undo" onClick={toggle}>Mark as not done</button>
+        {m.done && !justPassed && (
+          <>
+            <Link to={onward} className="btn-primary">{onwardLabel}</Link>
+            <button type="button" className="btn-ghost small-undo" onClick={toggle}>Mark as not done</button>
+          </>
         )}
-        {cannotSave ? (
-          <p className="complete-hint">Saving progress needs a connection.</p>
-        ) : !canContinue ? (
-          <p className="complete-hint">Pass the check above to unlock continuing.</p>
-        ) : null}
+        {!m.done && quizError && !cannotSave && (
+          <button type="button" className="btn-outlined" disabled={saving}
+                  onClick={async () => { if (await markDone()) navigate(onward); }}>
+            <IconCheck size={17} /> Mark as done and continue
+          </button>
+        )}
+        {cannotSave && !justPassed && <p className="complete-hint">Saving progress needs a connection.</p>}
+        {actionError && <p className="error-text" role="alert">{actionError}</p>}
       </div>
 
       <nav className="prevnext" aria-label="Neighbouring modules">
@@ -508,7 +443,8 @@ const ModuleView = () => {
             </span>
           </Link>
         ) : <span />}
-        {!isLast ? (
+        {/* a finished module already has its button to the next one above */}
+        {!isLast && !m.done ? (
           <Link to={`/roadmap/${roadmap.id}/m/${index + 1}`} className="prevnext-btn prevnext-next">
             <span className="prevnext-text">
               <span className="prevnext-word">Next</span>
@@ -518,6 +454,21 @@ const ModuleView = () => {
           </Link>
         ) : <span />}
       </nav>
+
+      {m.resources && m.resources.links.length > 0 && (
+        <section className="section-card module-courses" aria-labelledby="courses-title">
+          <h2 id="courses-title">Courses to go deeper</h2>
+          <div className="link-list">
+            {m.resources.links.map((l) => (
+              <a key={l.url} className="course-row" href={l.url} target="_blank" rel="noopener noreferrer" title={l.name}>
+                <span className="course-platform">{l.platform}</span>
+                <span className="course-name">{l.name}</span>
+                <IconExternal size={16} />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 };

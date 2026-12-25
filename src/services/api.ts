@@ -69,6 +69,7 @@ export interface RoadmapModule {
   fullContent: string | null;
   detail?: ModuleDetail | null;
   done: boolean;
+  doneAt?: number;
   resources?: ModuleResources | null;
   quiz?: ModuleQuiz | null;
 }
@@ -182,6 +183,8 @@ export interface RoadmapSummary {
   next?: string | null;
   // the index of the first module not done, so Resume can open it directly
   nextIndex?: number | null;
+  // when a module was last finished, so Resume offers what was studied last
+  lastDone?: number | null;
 }
 
 export interface User {
@@ -243,6 +246,11 @@ async function request<T>(method: string, path: string, body?: object): Promise<
   return data as T;
 }
 
+// people type topics in lower case. a first word with a capital in it (iPhone, SQL) is left alone
+const named = <T extends { topic: string }>(r: T): T =>
+  /^[a-z]+\b/.test(r.topic) ? { ...r, topic: r.topic[0].toUpperCase() + r.topic.slice(1) } : r;
+const oneRoadmap = (method: string, path: string, body?: object) => request<Roadmap>(method, path, body).then(named);
+
 export const api = {
   // auth
   me: () => request<User>("GET", "/me"),
@@ -255,7 +263,7 @@ export const api = {
     .catch(() => ({ ok: true })),
 
   // roadmaps
-  listRoadmaps: () => request<RoadmapSummary[]>("GET", "/roadmaps"),
+  listRoadmaps: () => request<RoadmapSummary[]>("GET", "/roadmaps").then((list) => list.map(named)),
   validateTopic: (topic: string) =>
     request<{ ok: boolean; suggestions: string[] }>("POST", "/validate-topic", { topic }),
   // the server groups finished modules by the learner's own calendar day
@@ -264,17 +272,17 @@ export const api = {
   adminStats: () => request<AdminStats>("GET", "/admin/stats"),
   adminUsers: () => request<AdminUser[]>("GET", "/admin/users"),
   adminRoadmaps: () => request<AdminRoadmapRow[]>("GET", "/admin/roadmaps"),
-  getRoadmap: (id: number) => request<Roadmap>(`GET`, `/roadmaps/${id}`),
-  createRoadmap: (topic: string) => request<Roadmap>("POST", "/roadmaps", { topic }),
+  getRoadmap: (id: number) => oneRoadmap("GET", `/roadmaps/${id}`),
+  createRoadmap: (topic: string) => oneRoadmap("POST", "/roadmaps", { topic }),
   deleteRoadmap: (id: number) => request<{ ok: boolean }>("DELETE", `/roadmaps/${id}`),
   toggleModule: (id: number, index: number) =>
-    request<Roadmap>("POST", `/roadmaps/${id}/toggle`, { index }),
+    oneRoadmap("POST", `/roadmaps/${id}/toggle`, { index }),
   moduleDetail: (id: number, index: number) =>
-    request<Roadmap>("POST", `/roadmaps/${id}/detail`, { index }),
+    oneRoadmap("POST", `/roadmaps/${id}/detail`, { index }),
   moduleResources: (id: number, index: number) =>
-    request<Roadmap>("POST", `/roadmaps/${id}/resources`, { index }),
+    oneRoadmap("POST", `/roadmaps/${id}/resources`, { index }),
   moduleQuiz: (id: number, index: number) =>
-    request<Roadmap>("POST", `/roadmaps/${id}/quiz`, { index }),
+    oneRoadmap("POST", `/roadmaps/${id}/quiz`, { index }),
 };
 
 // auth context: user is null when signed out, undefined while checking

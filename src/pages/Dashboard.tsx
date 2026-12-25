@@ -173,9 +173,13 @@ const Dashboard = () => {
     }
   };
 
-  // the roadmap to resume: one that's started but unfinished beats one never opened
-  const resume = roadmaps?.find((r) => r.done > 0 && r.done < r.total)
-    ?? roadmaps?.find((r) => r.done < r.total) ?? null;
+  // the roadmap studied or created last leads, finished ones go to the end
+  const touched = (r: RoadmapSummary) => Math.max(r.lastDone ?? 0, r.createdAt);
+  const listed = roadmaps && [...roadmaps].sort((a, b) =>
+    Number(a.done === a.total) - Number(b.done === b.total) || touched(b) - touched(a));
+  const resume = listed?.find((r) => r.done < r.total) ?? null;
+  // a new learner has one thing to do here, so the page is that one thing
+  const isNew = roadmaps?.length === 0 && !roadmapsError;
   const resumeTarget = resume ? `/roadmap/${resume.id}/m/${resume.nextIndex ?? resume.done}` : "/";
   const resumePct = resume && resume.total ? Math.round((resume.done / resume.total) * 100) : 0;
 
@@ -197,7 +201,7 @@ const Dashboard = () => {
         </p>
       )}
 
-      <div className="dash-grid">
+      <div className={`dash-grid ${isNew ? "is-new" : ""}`}>
         {resume && (
           <section className="continue-card" aria-label="Continue learning">
             <div className="continue-info">
@@ -218,21 +222,16 @@ const Dashboard = () => {
           </section>
         )}
 
-        <section className="dash-main" aria-labelledby="dash-roadmaps-title">
+        {!isNew && <section className="dash-main" aria-labelledby="dash-roadmaps-title">
           <h2 className="dash-section-title" id="dash-roadmaps-title">Your roadmaps</h2>
           {deleteError && <p className="error-text" role="alert">{deleteError}</p>}
           {roadmapsError ? (
             <LoadError message="Your roadmaps could not load right now. Check your connection and try again in a moment." onRetry={loadRoadmaps} />
-          ) : roadmaps === null ? (
+          ) : listed === null ? (
             <p className="hint loading">Loading...</p>
-          ) : roadmaps.length === 0 && !busy ? (
-            <div className="empty-state">
-              <p className="title-medium">Nothing here yet.</p>
-              <p>Type a topic in the New roadmap box, anything from "python" to "pottery", and a path is built with videos and courses.</p>
-            </div>
           ) : (
             <div className="roadmaps-grid">
-              {roadmaps.map((r) => {
+              {listed.map((r) => {
                 const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
                 return (
                   <article className={`roadmap-card ${hueOf(r.id)}`} key={r.id}>
@@ -262,7 +261,7 @@ const Dashboard = () => {
               })}
             </div>
           )}
-        </section>
+        </section>}
 
         {asking && (
           <ConfirmDialog title="Delete roadmap" message={`Delete the roadmap "${asking.topic}"? This cannot be undone.`}
@@ -270,14 +269,19 @@ const Dashboard = () => {
         )}
 
         <section className="create-card">
-          <h2 className="create-title title-medium">New roadmap</h2>
+          <h2 className="create-title title-medium">{isNew ? "What do you want to learn?" : "New roadmap"}</h2>
+          {isNew && (
+            <p className="create-intro">
+              Type any topic. You get a path of 5 to 12 short modules, and each one has videos, a guide to read and a few questions.
+            </p>
+          )}
           <form className="new-roadmap-form" onSubmit={create}>
             <input
               ref={topicBox}
               className="text-field"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              placeholder="What do you want to learn?"
+              placeholder={isNew ? "For example, databases" : "What do you want to learn?"}
               disabled={busy}
               aria-label="Topic to learn"
             />
@@ -304,9 +308,6 @@ const Dashboard = () => {
                 </span>
                 <span className="gen-wait-sub">
                   Building a path for "{topic.trim()}", this usually takes a few seconds.
-                </span>
-                <span className="gen-wait-step">
-                  {["Reading sources", "Ordering beginner to advanced", "Verifying the modules"][genStep]}, step {genStep + 1} of 3
                 </span>
               </span>
             </div>
@@ -343,7 +344,7 @@ const Dashboard = () => {
           )}
         </section>
 
-        <section className="activity-card" aria-label="Activity">
+        {!isNew && <section className="activity-card" aria-label="Activity">
           <div className="activity-head">
             <h2 className="title-medium">Activity</h2>
             {activity && (
@@ -394,7 +395,7 @@ const Dashboard = () => {
             </ul>
             </>
           ) : null}
-        </section>
+        </section>}
       </div>
     </div>
   );

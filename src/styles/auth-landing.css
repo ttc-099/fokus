@@ -19,17 +19,10 @@
   transition: background-color 0.15s var(--ease);
 }
 
-.btn-outlined:hover:not(:disabled) {
-  background: rgba(11, 87, 208, 0.08);
-}
-
-.lp a.btn-primary:hover,
-.lp a.btn-outlined:hover,
-.lp a.btn-ghost:hover,
-.lp a.btn-secondary:hover,
-.auth-page a.btn-primary:hover,
-.auth-page a.btn-outlined:hover {
-  text-decoration: none;
+@media (hover: hover) {
+  .btn-outlined:hover:not(:disabled) {
+    background: rgba(11, 87, 208, 0.08);
+  }
 }
 
 /* ---------- sign in: one card on the canvas ---------- */
@@ -106,8 +99,10 @@
   border-left: 1px solid var(--outline);
 }
 
-.auth-tab:hover {
-  background: var(--state-hover);
+@media (hover: hover) {
+  .auth-tab:hover {
+    background: var(--state-hover);
+  }
 }
 
 .auth-tab.active,
@@ -124,7 +119,6 @@
 .auth-card form .btn-primary {
   margin-top: 4px;
 }
-
 
 /* ---------- outlined text field with a floating label ---------- */
 .o-field {
@@ -144,8 +138,10 @@
   transition: border-color 0.15s var(--ease);
 }
 
-.o-field input:hover {
-  border-color: var(--on-surface);
+@media (hover: hover) {
+  .o-field input:hover {
+    border-color: var(--on-surface);
+  }
 }
 
 .o-field input:focus {

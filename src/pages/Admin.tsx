@@ -6,7 +6,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { api, useAuth, type AdminRoadmapRow, type AdminStats, type AdminUser } from "../services/api";
-import { IconNext } from "../components/icons";
+import { IconChevron } from "../components/icons";
 import { LoadError } from "../components/LoadError";
 import { ago, csvCell, dayFirst, shortDay } from "../services/format";
 import { usePageTitle } from "../services/pageTitle";
@@ -275,7 +275,7 @@ const Admin = () => {
                           {u.username.slice(0, 2).toUpperCase()}
                         </span>
                         <span>{u.username}</span>
-                        <span className="trace-caret" aria-hidden="true"><IconNext size={14} /></span>
+                        <span className="trace-caret" aria-hidden="true"><IconChevron size={16} /></span>
                       </button>
                       {fresh && <span className="row-chip">New</span>}
                       {today && <span className="row-chip ok">Active today</span>}

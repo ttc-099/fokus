@@ -126,6 +126,22 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.act("quiz", 0), 200)
         self.assertEqual(len(self.module(0)["quiz"]["questions"]), 4)
 
+    def test_the_right_answer_is_not_always_first_and_still_right(self):
+        self.server.groq_chat = lambda *a, **k: quiz(5)
+        places = set()
+        for index in range(5):
+            self.assertEqual(self.act("quiz", index), 200)
+            for question in self.module(index)["quiz"]["questions"]:
+                self.assertEqual(question["options"][question["answer"]], "a")
+                self.assertEqual(sorted(question["options"]), ["a", "b", "c", "d"])
+                places.add(question["answer"])
+        self.assertGreater(len(places), 1)
+
+    def test_the_list_says_when_a_roadmap_was_last_studied(self):
+        self.assertIsNone(self.call("/api/roadmaps")[1][0]["lastDone"])
+        self.act("toggle", 1)
+        self.assertAlmostEqual(self.call("/api/roadmaps")[1][0]["lastDone"], time.time(), delta=5)
+
     def test_an_empty_guide_is_an_error_and_can_be_retried(self):
         self.server.groq_chat = lambda *a, **k: {"content": ""}
         self.assertEqual(self.act("detail", 0), 502)

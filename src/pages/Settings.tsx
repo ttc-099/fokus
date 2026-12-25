@@ -119,7 +119,7 @@ const Settings = () => {
             <p>
               {roadmaps === null
                 ? "Loading..."
-                : `${roadmaps.length} roadmap${roadmaps.length === 1 ? "" : "s"} saved on the server. They survive refreshes and sign outs.`}
+                : `${roadmaps.length} roadmap${roadmaps.length === 1 ? " is" : "s are"} saved to your account, also after you sign out.`}
               {cleared && " All cleared."}
             </p>
             )}
@@ -140,11 +140,11 @@ const Settings = () => {
         )}
         <div className="setting-card">
           <div className="setting-text">
-            <h2>About this demo</h2>
+            <h2>About FOKUS</h2>
             <p>
-              Roadmaps come from a model on Groq's free tier with Wikipedia research. Videos are real YouTube results
-              checked per module, and course links open live searches on Coursera, Udemy, Khan Academy and freeCodeCamp.
-              Accounts, sessions and roadmaps live in SQLite on the gateway.
+              An AI model writes the roadmaps, guides and checks with facts from Wikipedia, and it can still be wrong, so
+              open the sources under a guide when something matters. The videos are real YouTube videos, and the course
+              links search Coursera, Udemy, Khan Academy and freeCodeCamp for you.
             </p>
           </div>
         </div>

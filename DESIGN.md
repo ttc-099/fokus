@@ -27,9 +27,9 @@ A 64 px top bar carries the brand, the roadmap search and the account menu. Belo
 
 - Landing. A Google style hero with the brand, one sentence of what the app does, two buttons, and a live path demo drawn as tonal rows. No marketing sections below the fold.
 - Sign in. A centred card with segmented Sign in and Create buttons, outlined fields with floating labels, and an inline error under the form.
-- Dashboard. A tonal continue card leads with the activity calendar beside it. Roadmap cards carry the module hue as a banner with the title, a progress chip and the next module. The create card sits beside the grid with assist chips for a faster start. On phones the create card comes straight after the continue card, so there is no FAB.
+- Dashboard. A tonal continue card leads with the activity calendar beside it. Roadmap cards carry the module hue as a banner with the title, a progress chip and the next module. The create card sits beside the grid with assist chips for a faster start. On phones the create card comes straight after the continue card, so there is no FAB. A new learner sees only the create card, because there is nothing to continue or count yet.
 - Roadmap. A Material head with the title, the progress ring and the meta, then the module track. Each node is a pill in the module hue and the current module has a tonal ring. The course outline below is a navigation list with a two line description and a clamp.
-- Module. A hero in the module hue with the title and the count, the Watch, Read and Check steps as segmented chips, and the content in section cards. The quiz options are real radio inputs inside a fieldset with a legend.
+- Module. A hero in the module hue with the title and the count, the Watch, Read and Check steps as segmented chips, and the content in section cards. The check shows one question at a time with the reason after each answer, and the options are real radio inputs inside a fieldset with a legend. On phones one bar under the top bar carries the way back, the topic, the module number and the outline.
 - Settings and admin. Key and value tables, Google style data tables with hairline rows, segmented buttons for the windows, a tonal bar chart for usage, and chips for new, active and quiet users.
 
 ## Components

@@ -115,18 +115,33 @@
   line-height: 20px;
 }
 
-.dash .empty-state {
-  padding: 40px 24px;
-  background: var(--surface);
-  display: grid;
-  gap: 8px;
-  justify-items: center;
-  max-width: 560px;
-  font: 400 14px/20px var(--font-body);
+/* a new learner sees one card with one thing to do */
+.dash-grid.is-new {
+  grid-template-columns: minmax(0, 640px);
+  grid-template-areas: "create";
 }
 
-.dash .empty-state .title-medium {
-  color: var(--on-surface);
+.dash .is-new .create-card {
+  margin-top: 0;
+  padding: 28px;
+}
+
+.is-new .create-title {
+  font: 500 24px/32px var(--font-title);
+}
+
+.create-intro {
+  margin-top: -8px;
+  max-width: 60ch;
+  font: 400 16px/24px var(--font-body);
+  color: var(--on-surface-variant);
+}
+
+@media (min-width: 861px) {
+  .is-new .new-roadmap-form {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
 }
 
 /* ---------- roadmap cards, a class card: hue banner, next module, progress ---------- */
@@ -239,9 +254,11 @@
   z-index: 1;
 }
 
-.roadmap-card-delete:hover:not(:disabled) {
-  background: var(--error-container);
-  color: var(--error);
+@media (hover: hover) {
+  .roadmap-card-delete:hover:not(:disabled) {
+    background: var(--error-container);
+    color: var(--error);
+  }
 }
 
 /* ---------- create card: the filled field, assist chips, the gate ---------- */
@@ -307,8 +324,10 @@
   inset: -4px -4px;
 }
 
-.assist-chip:hover {
-  background: var(--state-hover);
+@media (hover: hover) {
+  .assist-chip:hover {
+    background: var(--state-hover);
+  }
 }
 
 .assist-chip:active {
@@ -346,8 +365,7 @@
   color: var(--on-surface);
 }
 
-.gen-wait-sub,
-.gen-wait-step {
+.gen-wait-sub {
   font: 400 14px/20px var(--font-body);
   color: var(--on-surface-variant);
 }
@@ -403,8 +421,10 @@
   inset: -4px -4px;
 }
 
-.gate-chip:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--on-surface) 8%, var(--surface-variant));
+@media (hover: hover) {
+  .gate-chip:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--on-surface) 8%, var(--surface-variant));
+  }
 }
 
 .gate-cancel {
@@ -528,6 +548,14 @@
     gap: 16px;
   }
 
+  .dash-grid.is-new {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dash .is-new .create-card {
+    padding: 20px;
+  }
+
   .continue-card {
     grid-template-columns: minmax(0, 1fr);
     padding: 20px;
@@ -545,15 +573,6 @@
 
   .dash-main {
     margin-top: 8px;
-  }
-
-  /* one row of chips that scrolls sideways, finger sized */
-  .try-row {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    margin: 0 -20px;
-    padding: 4px 20px;
-    scrollbar-width: none;
   }
 
   .assist-chip,

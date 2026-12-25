@@ -156,6 +156,6 @@ test.describe("signed in", () => {
     else await expect(panel.getByText("Did you mean any of these?")).toHaveCount(0);
     // a refusal leaves nothing behind
     await page.goto(ui.root);
-    await expect(page.getByText("Nothing yet, create one on the dashboard")).toBeVisible();
+    await expect(page.getByText("Your roadmaps will be listed here")).toBeVisible();
   });
 });

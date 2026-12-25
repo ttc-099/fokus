@@ -95,8 +95,10 @@
 .admin-table td.break {
   overflow-wrap: anywhere;
 }
-.admin-table tbody tr:hover > td {
-  background: var(--state-hover);
+@media (hover: hover) {
+  .admin-table tbody tr:hover > td {
+    background: var(--state-hover);
+  }
 }
 .admin-kv {
   width: 100%;
@@ -249,8 +251,10 @@
   border-radius: 6px 6px 0 0;
   background: var(--primary);
 }
-.admin-bar-col:hover .admin-bar {
-  background: color-mix(in srgb, var(--primary) 80%, black);
+@media (hover: hover) {
+  .admin-bar-col:hover .admin-bar {
+    background: color-mix(in srgb, var(--primary) 80%, black);
+  }
 }
 .admin-chart-dates {
   display: flex;
@@ -278,8 +282,10 @@
   padding: 10px 8px;
   border-radius: var(--r-sm);
 }
-.admin-recent > li:hover {
-  background: var(--state-hover);
+@media (hover: hover) {
+  .admin-recent > li:hover {
+    background: var(--state-hover);
+  }
 }
 .admin-owner-chip {
   grid-area: chip;
@@ -327,8 +333,10 @@
   font: 500 14px/20px var(--font-body);
   cursor: pointer;
 }
-.admin-user-toggle:hover {
-  background: var(--state-hover);
+@media (hover: hover) {
+  .admin-user-toggle:hover {
+    background: var(--state-hover);
+  }
 }
 .admin-user-row {
   cursor: pointer;

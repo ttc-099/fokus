@@ -86,7 +86,7 @@ export const SideNav = () => {
           {roadmaps === null ? (
             <p className="side-empty">Loading...</p>
           ) : roadmaps.length === 0 ? (
-            <p className="side-empty">Nothing yet, create one on the dashboard</p>
+            <p className="side-empty">Your roadmaps will be listed here</p>
           ) : (
             <div className="side-roadmaps">
               {offlineOnly && <p className="side-empty">Saved on this device</p>}

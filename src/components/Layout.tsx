@@ -6,8 +6,11 @@ import { Outlet } from 'react-router-dom'
 import MobileMenu from './MobileMenu'
 import OfflineNotice from './OfflineNotice'
 import Sidebar from './Sidebar'
+import { useTopOnNewPage } from '../services/scroll'
 
-const Layout = () => (
+const Layout = () => {
+  useTopOnNewPage()
+  return (
   <div className="app-shell">
     <a className="skip-link" href="#main">Skip to content</a>
     <MobileMenu />
@@ -19,6 +22,7 @@ const Layout = () => (
       </main>
     </div>
   </div>
-)
+  )
+}
 
 export default Layout

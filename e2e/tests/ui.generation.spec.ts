@@ -51,16 +51,14 @@ test("create a roadmap from the dashboard, read module 1, pass the check and com
     return (await r.json()).modules[0].quiz.questions;
   }, roadmapId);
   expect(questions.length).toBeGreaterThanOrEqual(3);
-  for (let qi = 0; qi < questions.length; qi++) {
-    const block = page.locator(".quiz-question").nth(qi);
-    await block.locator(".quiz-opt").nth(questions[qi].answer).click();
+  for (const question of questions) {
+    await page.locator(".quiz-opt").nth(question.answer).click();
+    await page.getByRole("button", { name: "Check answer" }).click();
+    await page.getByRole("button", { name: /^(Next question|See my result)$/ }).click();
   }
-  await page.getByRole("button", { name: "Check my answers" }).click();
-  await expect(page.locator(".quiz-score")).toHaveText(/\d of \d correct\./);
-  const complete = page.getByRole("button", { name: /Complete and continue|Complete this module/ });
-  await expect(complete).toBeEnabled();
-  await complete.click();
-  // "complete and continue" moves straight on to the next module
+  await expect(page.locator(".quiz-score")).toHaveText(`${questions.length} of ${questions.length} correct`);
+  // a pass marks the module done and offers the next one
+  await page.getByRole("link", { name: "Continue to module 2" }).click();
   await expect(page).toHaveURL(new RegExp(`/roadmap/${roadmapId}/m/1$`));
   await page.goto(ui.roadmap(roadmapId));
   await expect(page.locator(".row-state.done")).toHaveCount(1);

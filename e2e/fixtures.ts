@@ -75,13 +75,13 @@ export function expectGateRejection(res: ApiResult) {
 }
 
 // a roadmap row straight into the isolated instance's database, no model call
-export async function seedRoadmap(username: string, topic: string, titles: string[]) {
+export async function seedRoadmap(username: string, topic: string, titles: string[], extra: object = {}) {
   const { createRequire } = await import("node:module");
   const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite");
   const db = new DatabaseSync(new URL(".instance/fokus.db", import.meta.url).pathname);
   try {
     const user = db.prepare("SELECT id FROM users WHERE username = ?").get(username);
-    const modules = JSON.stringify(titles.map((t) => ({ title: t, description: `about ${t}` })));
+    const modules = JSON.stringify(titles.map((t) => ({ title: t, description: `about ${t}`, ...extra })));
     const row = db.prepare("INSERT INTO roadmaps (user_id, topic, modules, created_at, trace) VALUES (?, ?, ?, ?, NULL)")
       .run(user.id, topic, modules, Date.now() / 1000);
     return Number(row.lastInsertRowid);

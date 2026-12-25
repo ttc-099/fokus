@@ -9,6 +9,7 @@ import hashlib
 import hmac
 import json
 import os
+import random
 import re
 import secrets
 import sqlite3
@@ -434,6 +435,7 @@ def generate_quiz(topic, title, index, guide="", watched=None):
              'Each item: {"q": the question, "kind": one of recall/apply/trap, '
              '"concept": the specific idea it tests (3-6 words), "options": [4 short answers], '
              '"answer": index of the correct option (0-3), "why": one sentence a learner learns something from, explaining why the right answer is right rather than just naming the concept. '
+             'Never refer to an option by its letter or position. '
              'Exactly one option is correct, the others plausible but wrong. '
              'Keep every option under 90 characters, plain text, no markdown. '
              + (f"Study guide the learner just read: {guide_block}" if guide_block
@@ -457,6 +459,9 @@ def generate_quiz(topic, title, index, guide="", watched=None):
         if kind not in ("recall", "apply", "trap"):
             kind = "recall"
         if len(opts) == 4 and 0 <= ans < 4 and text:
+            # models like to put the right answer first, so the order is drawn here
+            order = random.sample(range(4), 4)
+            opts, ans = [opts[i] for i in order], order.index(ans)
             out.append({"q": text, "kind": kind,
                         "concept": str(q.get("concept", "")).strip()[:60],
                         "options": opts, "answer": ans,
@@ -716,7 +721,8 @@ def roadmap_summary(row):
             "total": len(modules),
             "done": sum(1 for m in modules if m.get("done")),
             "next": next_mod,
-            "nextIndex": next_index}
+            "nextIndex": next_index,
+            "lastDone": max((m.get("doneAt") or 0 for m in modules), default=0) or None}
 
 
 def load_owned(c, user_id, roadmap_id):
@@ -840,7 +846,7 @@ class Handler(SimpleHTTPRequestHandler):
         # auth endpoints (no session needed, tighter rate limit)
         if path in ("/api/auth/register", "/api/auth/login"):
             if not rate_ok(_auth_hits, self.client_ip(), AUTH_WINDOW, AUTH_MAX):
-                return self._json(429, {"error": "too many attempts, try later"})
+                return self._json(429, {"error": "There were too many attempts from here. Wait an hour and try again."})
             return self.handle_auth(path, body)
 
         # everything below needs a logged-in user
@@ -1125,15 +1131,15 @@ class Handler(SimpleHTTPRequestHandler):
         username = str(body.get("username", "")).strip()
         password = str(body.get("password", ""))
         if not re.fullmatch(r"[A-Za-z0-9_]{3,24}", username):
-            return self._json(400, {"error": "username must be 3-24 letters, numbers or _"})
+            return self._json(400, {"error": "Your username needs 3 to 24 letters, numbers or underscores."})
         if len(password) < 6:
-            return self._json(400, {"error": "password must be at least 6 characters"})
+            return self._json(400, {"error": "Your password needs at least 6 characters."})
         with db() as c:
             if path == "/api/auth/register":
                 existing = c.execute("SELECT id FROM users WHERE username = ?",
                                      (username,)).fetchone()
                 if existing:
-                    return self._json(409, {"error": "that username is taken"})
+                    return self._json(409, {"error": "That username is taken. Try another one."})
                 cur = c.execute("INSERT INTO users (username, password_hash, created_at, is_admin) "
                                 "VALUES (?,?,?,?)",
                                 (username, hash_password(password), time.time(),
@@ -1143,7 +1149,7 @@ class Handler(SimpleHTTPRequestHandler):
                 row = c.execute("SELECT id, password_hash FROM users WHERE username = ?",
                                 (username,)).fetchone()
                 if not row or not verify_password(password, row["password_hash"]):
-                    return self._json(401, {"error": "wrong username or password"})
+                    return self._json(401, {"error": "That username and password do not match."})
                 user_id = row["id"]
         token = create_session(user_id)
         return self._json(200, {"username": username},
@@ -1153,7 +1159,7 @@ class Handler(SimpleHTTPRequestHandler):
         # validate the topic, then spend one ai call on it
         topic = re.sub(r"\s+", " ", body.get("topic", "")).strip()[:80]
         if not topic or not re.fullmatch(r"[\w\s&+\-'.(),]{2,80}", topic):
-            return self._json(400, {"error": "invalid topic"})
+            return self._json(400, {"error": "Use letters, numbers and simple punctuation in a topic, up to 80 characters."})
         # nonsense gate: refuse key spam before it reaches the ai
         ok, suggestions = topic_check(topic)
         if not ok:
@@ -1161,9 +1167,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(422, {"error": "That doesn't look like a real topic",
                                     "suggestions": suggestions})
         if not ai_allowed(self.client_ip()):
-            return self._json(429, {"error": "rate limited, try again later"})
+            return self._json(429, {"error": "You have asked for a lot at once. Wait about 10 minutes and try again."})
         if not GROQ_KEY:
-            return self._json(503, {"error": "ai backend not configured"})
+            return self._json(503, {"error": "New roadmaps are switched off on this server right now."})
         # learnability gate: a tiny judge call, so "banana" gets redirected
         # to real topics instead of generating a course about a fruit
         try:
@@ -1177,9 +1183,9 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             modules, _sources, trace = generate_modules(topic)
         except Exception:
-            return self._json(502, {"error": "ai generation failed, try again"})
+            return self._json(502, {"error": "The roadmap could not be written this time. Try again."})
         if len(modules) < 4:
-            return self._json(502, {"error": "ai returned too few modules, try again"})
+            return self._json(502, {"error": "The roadmap came back too short. Try again."})
         with db() as c:
             cur = c.execute(
                 "INSERT INTO roadmaps (user_id, topic, modules, created_at, trace) "
@@ -1217,12 +1223,12 @@ class Handler(SimpleHTTPRequestHandler):
             if is_usable(action, module.get(action)):
                 return self._json(200, roadmap_json(row))
             if not ai_allowed(self.client_ip()):
-                return self._json(429, {"error": "rate limited, try again later"})
+                return self._json(429, {"error": "You have asked for a lot at once. Wait about 10 minutes and try again."})
             try:
                 made = self.generate(action, row["topic"], module, index + 1)
             except Exception:
-                what = "quiz" if action == "quiz" else "ai"
-                return self._json(502, {"error": f"{what} generation failed, try again"})
+                what = {"detail": "guide", "quiz": "check"}.get(action, "video list")
+                return self._json(502, {"error": f"The {what} could not be made this time. Try again."})
 
             def keep(module):
                 # two tabs can ask for the same thing. the first answer stays

@@ -7,7 +7,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type Roadmap } from "../services/api";
 import { offline } from "../services/offline";
-import { IconCheck, IconMap, IconPlay, IconQuiz, IconSettings } from "./icons";
+import { IconBack, IconCheck, IconChevron, IconMap, IconPlay, IconQuiz, IconSettings } from "./icons";
 
 const CourseSidebar = ({ roadmapId, activeIndex }: { roadmapId: number; activeIndex: number | null }) => {
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
@@ -42,18 +42,25 @@ const CourseSidebar = ({ roadmapId, activeIndex }: { roadmapId: number; activeIn
   const done = roadmap ? roadmap.modules.filter((m) => m.done).length : 0;
 
   return (
-    <aside className="sidebar course-side">
+    // the roadmap page is itself the list of modules, so a phone shows the bar only inside one
+    <aside className={`sidebar course-side ${activeIndex === null ? "at-roadmap" : ""}`}>
       <div className="sidebar-inner">
         <div className="course-head">
           <Link to="/" className="side-link"><span className="side-ico"><IconMap size={20} /></span><span>My roadmaps</span></Link>
         </div>
 
-        {/* phones only: one bar that opens the outline */}
-        <button type="button" className="course-toggle" aria-expanded={open} aria-controls="course-modules"
-                onClick={() => setOpen(!open)}>
-          <span className="course-toggle-topic">{roadmap?.topic ?? (state === "missing" ? "Course unavailable" : "Course")}</span>
-          <span className="course-toggle-count">{state === "ready" ? `${done} of ${total} done` : ""}</span>
-        </button>
+        {/* phones only: the way back, where you are, and the outline behind the arrow */}
+        <div className="course-bar">
+          <Link to={`/roadmap/${roadmapId}`} className="icon-btn" aria-label="Back to the roadmap"><IconBack size={20} /></Link>
+          <button type="button" className="course-toggle" aria-expanded={open} aria-controls="course-modules"
+                  onClick={() => setOpen(!open)}>
+            <span className="course-toggle-topic">{roadmap?.topic ?? (state === "missing" ? "Course unavailable" : "Course")}</span>
+            {roadmap && activeIndex !== null && (
+              <span className="course-toggle-count num">Module {activeIndex + 1} of {total}</span>
+            )}
+            <span className="course-toggle-caret" aria-hidden="true"><IconChevron size={20} /></span>
+          </button>
+        </div>
 
         {state === "missing" ? (
           <p className="side-empty course-missing">This roadmap is not on this device. Reconnect to open it.</p>
