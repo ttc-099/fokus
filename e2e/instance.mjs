@@ -10,15 +10,33 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const inst = join(root, "e2e", ".instance");
 const port = Number(process.env.FOKUS_TEST_PORT || 8799);
 
+function groqKey() {
+  if (process.env.GROQ_API_KEY) return process.env.GROQ_API_KEY;
+  const gateway = "/opt/data/.env";
+  const line = existsSync(gateway) && readFileSync(gateway, "utf8").match(/^GROQ_API_KEY=(.+)$/m);
+  if (!line) throw new Error("GENERATION=1 needs GROQ_API_KEY in the environment");
+  return line[1].trim();
+}
+
 rmSync(inst, { recursive: true, force: true });
 mkdirSync(inst, { recursive: true });
 if (!existsSync(join(root, "dist", "index.html"))) {
-  execSync("npm run build -- --base=/fokus/", { root, stdio: "inherit" });
+  execSync("npm run build -- --base=/fokus/", { cwd: root, stdio: "inherit" });
 }
 cpSync(join(root, "dist"), join(inst, "dist"), { recursive: true });
+
+// the live server reads its admin names and model key from a file on the gateway. the instance
+// gets its own file, so the admin tests run on any machine, and it holds a model key only for the
+// generation tests.
+const settings = [`FOKUS_ADMIN=${process.env.FOKUS_TEST_ADMIN || "demoiro"}`];
+if (process.env.GENERATION === "1") settings.push(`GROQ_API_KEY=${groqKey()}`);
+writeFileSync(join(inst, ".env"), settings.join("\n") + "\n", { mode: 0o600 });
+
 writeFileSync(
   join(inst, "server.py"),
-  readFileSync(join(root, "server.py"), "utf8").replace(/^PORT = \d+/m, `PORT = ${port}`),
+  readFileSync(join(root, "server.py"), "utf8")
+    .replace(/^PORT = \d+/m, `PORT = ${port}`)
+    .replace(/^ENV_FILE = .*$/m, `ENV_FILE = os.path.join(BASE, ".env")`),
 );
 console.log(`[instance] http://127.0.0.1:${port}/fokus  db in ${inst}`);
 const server = spawn("python3", ["server.py"], { cwd: inst, stdio: "inherit" });

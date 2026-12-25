@@ -11,7 +11,9 @@ npx playwright test                 # api, desktop ui, mobile, about a minute, n
 GENERATION=1 npx playwright test    # adds the real generation flows, spends Groq calls
 ```
 
-Set `FOKUS_TEST_PORT` to move the instance port and `FOKUS_TEST_ADMIN` to the username `FOKUS_ADMIN` lists (default `demoiro`). The admin tests register that name on the isolated instance, so its password there is whatever the suite sets and the live account is unaffected.
+Set `FOKUS_TEST_PORT` to move the instance port and `FOKUS_TEST_ADMIN` to change the admin username (default `demoiro`). The instance gets its own settings file with that name in it, so the admin tests run on any machine and never read the live settings. The generation tests take the model key from `GROQ_API_KEY`, or from `/opt/data/.env` on the gateway.
+
+GitHub Actions runs lint, the build and the default suite on every push to `main` and on every pull request.
 
 ## What is covered
 
