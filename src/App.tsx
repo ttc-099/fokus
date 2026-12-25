@@ -10,6 +10,7 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import RoadmapView from "./pages/RoadmapView";
 import ModuleView from "./pages/ModuleView";
+import Review from "./pages/Review";
 import Settings from "./pages/Settings";
 import Admin from "./pages/Admin";
 import Landing from "./pages/Landing";
@@ -82,6 +83,7 @@ function App() {
           <Route index element={user?.isAdmin ? <Admin /> : user ? <Dashboard /> : <Landing />} />
           <Route path="roadmap/:id" element={user?.isAdmin ? <Navigate to="/admin" replace /> : user ? <RoadmapView /> : signIn} />
           <Route path="roadmap/:id/m/:index" element={user?.isAdmin ? <Navigate to="/admin" replace /> : user ? <ModuleView /> : signIn} />
+          <Route path="review" element={user?.isAdmin ? <Navigate to="/admin" replace /> : user ? <Review /> : signIn} />
           <Route path="settings" element={user ? <Settings /> : signIn} />
           <Route path="admin/:tab?" element={adminOnly(<Admin />)} />
         </Route>

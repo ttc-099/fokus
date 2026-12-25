@@ -246,6 +246,18 @@
   text-overflow: ellipsis;
 }
 
+/* how many questions wait in the daily review */
+.side-count {
+  margin-left: auto;
+  min-width: 24px;
+  padding: 2px 7px;
+  border-radius: var(--r-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: 500 12px/20px var(--font-body);
+  text-align: center;
+}
+
 .side-roadmap-count {
   flex-shrink: 0;
   margin-left: 4px;

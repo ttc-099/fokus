@@ -21,8 +21,9 @@ FOKUS turns any topic into a learning roadmap of 5 to 12 modules and takes you t
 4. Watch and read further. Each module carries three YouTube videos found by search, ranked by title overlap with the module and checked for existence through oEmbed, plus five course search links to Coursera, Udemy, Khan Academy, freeCodeCamp and YouTube. No title is invented by the model.
 5. Take the check. **Start the check** writes three to five questions from the saved guide and the video titles, with recall, apply and trap questions. They come one at a time with the reason after each answer, and only the missed ones come round again. A score of two thirds marks the module as done and offers the next one.
 6. Track progress. The roadmap shows a progress bar, Done and Up next chips, and a button to start or continue with the next module. The roadmap studied last is the one the dashboard offers to resume. The dashboard has a five-week activity calendar in the learner's own time zone and a count of modules done this week.
-7. Keep a copy on the phone. **Save offline** stores a roadmap in the browser, a service worker precaches the app shell, and the APK wraps the same pages for Android.
-8. Run an instance. Admin accounts get a read-only console with users, roadmaps, tokens used, estimated spend and gate rejections. Admins never see the learner pages, and the backend refuses roadmap creation for them.
+7. Remember it. **Daily review** brings back the questions from a finished module the next day, and then after 3, 7, 14, 30 and 60 days as long as they are answered correctly. A question answered wrong comes back the next day. One sitting has at most ten questions and uses no model calls.
+8. Keep a copy on the phone. **Save offline** stores a roadmap in the browser, a service worker precaches the app shell, and the APK wraps the same pages for Android.
+9. Run an instance. Admin accounts get a read-only console with users, roadmaps, tokens used, estimated spend and gate rejections. Admins never see the learner pages, and the backend refuses roadmap creation for them.
 
 ## The screens
 

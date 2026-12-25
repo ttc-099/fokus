@@ -5,8 +5,8 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { roadmapsChanged } from "../services/events";
-import { api, ApiError, useAuth, type Activity, type RoadmapSummary } from "../services/api";
-import { IconPlus, IconTrash } from "../components/icons";
+import { api, ApiError, useAuth, type Activity, type Review, type RoadmapSummary } from "../services/api";
+import { IconPlus, IconReview, IconTrash } from "../components/icons";
 import { hueOf } from "../components/hue";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { LoadError } from "../components/LoadError";
@@ -48,6 +48,7 @@ const Dashboard = () => {
   const [roadmapsError, setRoadmapsError] = useState(false);
   const [activity, setActivity] = useState<Activity | null>(null);
   const [activityError, setActivityError] = useState(false);
+  const [review, setReview] = useState<Review | null>(null);
   const [topic, setTopic] = useState("");
   // the create box is locked from the first submit (the topic check) until the
   // roadmap opens or the gate answers, so a second tap cannot start a second run
@@ -92,7 +93,9 @@ const Dashboard = () => {
     setActivityError(false);
     api.activity().then(setActivity).catch(() => setActivityError(true));
   };
-  useEffect(() => { loadRoadmaps(); loadActivity(); }, []);
+  // the review is an extra here: without an answer its card just stays away
+  const loadReview = () => { api.review().then(setReview).catch(() => setReview(null)); };
+  useEffect(() => { loadRoadmaps(); loadActivity(); loadReview(); }, []);
 
   // the topic check panel holds the keyboard until it is answered, then the box has it back
   const closeGate = () => {
@@ -164,6 +167,7 @@ const Dashboard = () => {
       // the offline copy goes with it, so a deleted roadmap never reappears
       offline.remove(id);
       setRoadmaps((rs) => (rs ? rs.filter((r) => r.id !== id) : rs));
+      loadReview();
       roadmapsChanged();
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : "The roadmap could not be deleted");
@@ -180,6 +184,7 @@ const Dashboard = () => {
   const resume = listed?.find((r) => r.done < r.total) ?? null;
   // a new learner has one thing to do here, so the page is that one thing
   const isNew = roadmaps?.length === 0 && !roadmapsError;
+  const reviewReady = !isNew && !!review && review.due > 0;
   const resumeTarget = resume ? `/roadmap/${resume.id}/m/${resume.nextIndex ?? resume.done}` : "/";
   const resumePct = resume && resume.total ? Math.round((resume.done / resume.total) * 100) : 0;
 
@@ -201,7 +206,7 @@ const Dashboard = () => {
         </p>
       )}
 
-      <div className={`dash-grid ${isNew ? "is-new" : ""}`}>
+      <div className={`dash-grid ${isNew ? "is-new" : ""} ${reviewReady ? "has-review" : ""}`}>
         {resume && (
           <section className="continue-card" aria-label="Continue learning">
             <div className="continue-info">
@@ -219,6 +224,19 @@ const Dashboard = () => {
               </div>
               <span className="continue-progress num">{resume.done}/{resume.total} done</span>
             </div>
+          </section>
+        )}
+
+        {reviewReady && (
+          <section className="review-card" aria-labelledby="review-title">
+            <span className="review-card-icon" aria-hidden="true"><IconReview size={20} /></span>
+            <div className="review-card-text">
+              <h2 className="title-medium" id="review-title">Daily review</h2>
+              <p>
+                {review.due} question{review.due === 1 ? " is" : "s are"} ready from {review.modules} module{review.modules === 1 ? "" : "s"} you finished.
+              </p>
+            </div>
+            <Link to="/review" className="btn-outlined">Start the review</Link>
           </section>
         )}
 

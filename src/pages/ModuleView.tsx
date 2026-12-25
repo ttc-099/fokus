@@ -58,6 +58,7 @@ const ModuleView = () => {
   const [quizOpen, setQuizOpen] = useState(false);
   const [justPassed, setJustPassed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [practice, setPractice] = useState(false); // the module was done before this check
   const [quizLoading, setQuizLoading] = useState(false);
   const [quizError, setQuizError] = useState("");
 
@@ -226,6 +227,7 @@ const ModuleView = () => {
   // a check written earlier is already on the page and opens without the server
   const startQuiz = async () => {
     setQuizError("");
+    setPractice(m.done);
     if (hasQuiz) {
       setQuizOpen(true);
       return;
@@ -383,7 +385,10 @@ const ModuleView = () => {
                 onPass={() => { setJustPassed(true); if (!cannotSave) markDone(); }}>
             {m.done ? (
               <>
-                <p>{doneCount === total ? "That was the last one. Every module in this roadmap is done." : "This module is done."}</p>
+                <p>
+                  {doneCount === total ? "That was the last one. Every module in this roadmap is done." : "This module is done."}
+                  {!practice && " Its questions come back tomorrow in your daily review."}
+                </p>
                 <Link to={onward} className="btn-primary">{onwardLabel}</Link>
               </>
             ) : cannotSave ? (

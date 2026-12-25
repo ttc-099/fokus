@@ -9,7 +9,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api, useAuth, type RoadmapSummary } from "../services/api";
 import { signOut } from "../services/session";
 import { offline } from "../services/offline";
-import { IconMap, IconGrid, IconSettings, IconChart, IconUsers, IconLayers, IconLogout } from "./icons";
+import { IconMap, IconGrid, IconReview, IconSettings, IconChart, IconUsers, IconLayers, IconLogout } from "./icons";
 import { hueOf } from "./hue";
 import CourseSidebar from "./CourseSidebar";
 
@@ -23,6 +23,7 @@ export const SideNav = () => {
   const [roadmaps, setRoadmaps] = useState<RoadmapSummary[] | null>(null);
   // true when the list came from this device rather than the server
   const [offlineOnly, setOfflineOnly] = useState(false);
+  const [due, setDue] = useState(0); // questions ready in the daily review
 
   // the list refreshes when the route changes, and whenever another part of
   // the app creates, toggles or deletes something (the fokus:roadmap-updated event)
@@ -30,6 +31,7 @@ export const SideNav = () => {
     if (isAdmin) return;
     const reload = () => {
       setOfflineOnly(false);
+      api.review().then((r) => setDue(r.due)).catch(() => setDue(0));
       api.listRoadmaps()
         .then(setRoadmaps)
         .catch(() => {
@@ -55,7 +57,7 @@ export const SideNav = () => {
   const onSettings = location.pathname === "/settings";
   const at = (path: string) => location.pathname === path;
 
-  const nav: { to: string; label: string; icon: ReactNode; on: boolean }[] = isAdmin
+  const nav: { to: string; label: string; icon: ReactNode; on: boolean; count?: number }[] = isAdmin
     ? [
         { to: "/admin", label: "Overview", icon: <IconGrid size={20} />, on: onOverview },
         { to: "/admin/usage", label: "Usage & cost", icon: <IconChart size={20} />, on: at("/admin/usage") },
@@ -65,6 +67,7 @@ export const SideNav = () => {
       ]
     : [
         { to: "/", label: "My roadmaps", icon: <IconMap size={20} />, on: onOverview },
+        { to: "/review", label: "Daily review", icon: <IconReview size={20} />, on: at("/review"), count: due },
         { to: "/settings", label: "Settings", icon: <IconSettings size={20} />, on: onSettings },
       ];
 
@@ -76,6 +79,7 @@ export const SideNav = () => {
                 className={`side-link ${item.on ? "active" : ""}`}>
             <span className="side-ico">{item.icon}</span>
             <span>{item.label}</span>
+            {!!item.count && <span className="side-count num">{item.count}<span className="sr-only"> ready</span></span>}
           </Link>
         ))}
       </nav>

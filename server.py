@@ -759,6 +759,62 @@ def update_module(user_id, roadmap_id, index, change):
         return load_owned(c, user_id, roadmap_id)
 
 
+# ---- daily review: the questions of finished modules come back after longer and longer breaks
+DAY = 86400
+REVIEW_DAYS = (1, 3, 7, 14, 30, 60)
+REVIEW_SIZE = 10  # one sitting, so a long absence never ends in a wall of questions
+
+
+def review_state(module, number):
+    # a question is first asked the day after its module was finished
+    saved = (module.get("reviews") or {}).get(str(number))
+    return saved or {"step": 0, "due": (module.get("doneAt") or 0) + REVIEW_DAYS[0] * DAY}
+
+
+def local_day(ts, offset):
+    # the number of the learner's own calendar day, so a question answered late in the
+    # evening is ready the next morning and not only the next evening
+    return int((ts + offset * 60) // DAY)
+
+
+def review_questions(rows, offset, now):
+    # every question of every finished module, with the day it is due
+    found = []
+    for row in rows:
+        for index, module in enumerate(json.loads(row["modules"])):
+            quiz = module.get("quiz")
+            if not module.get("done") or not is_usable("quiz", quiz):
+                continue
+            for number, q in enumerate(quiz["questions"]):
+                day = local_day(review_state(module, number)["due"], offset)
+                found.append((day, number, {
+                    "roadmapId": row["id"], "topic": row["topic"], "index": index,
+                    "module": module["title"], "question": number, "q": q["q"],
+                    "options": q["options"], "answer": q["answer"], "why": q.get("why", "")}))
+    # the longest overdue first, and modules mixed within a day
+    found.sort(key=lambda f: (f[0], f[1]))
+    today = local_day(now, offset)
+    due = [f[2] for f in found if f[0] <= today]
+    later = [f[0] for f in found if f[0] > today]
+    return {"due": len(due),
+            "modules": len({(q["roadmapId"], q["index"]) for q in due}),
+            "questions": due[:REVIEW_SIZE],
+            "nextDay": time.strftime("%Y-%m-%d", time.gmtime(later[0] * DAY)) if later else None,
+            "nextCount": later.count(later[0]) if later else 0}
+
+
+def grade_review(module, number, picked, offset, now):
+    # moves one question along its breaks. a question that is not due stays where it is,
+    # so sending the same answer twice counts once
+    state = review_state(module, number)
+    right = picked == module["quiz"]["questions"][number]["answer"]
+    if local_day(state["due"], offset) <= local_day(now, offset):
+        step = min(state["step"] + 1, len(REVIEW_DAYS) - 1) if right else 0
+        module.setdefault("reviews", {})[str(number)] = {
+            "step": step, "due": now + REVIEW_DAYS[step] * DAY}
+    return right
+
+
 # ---- request handler
 MAX_BODY = 64 * 1024
 
@@ -865,6 +921,8 @@ class Handler(SimpleHTTPRequestHandler):
             if user["is_admin"]:
                 return self._json(403, {"error": "Admin accounts manage the instance, not learn in it"})
             return self.handle_create(user, body)
+        if path == "/api/review":
+            return self.handle_review(user, body)
         m = re.fullmatch(r"/api/roadmaps/(\d+)/(toggle|detail|resources|quiz)", path)
         if m:
             return self.handle_module(user, int(m.group(1)), m.group(2), body)
@@ -902,18 +960,20 @@ class Handler(SimpleHTTPRequestHandler):
             if not row:
                 return self._json(404, {"error": "roadmap not found"})
             return self._json(200, roadmap_json(row, admin=bool(user["is_admin"])))
+        if path == "/api/review":
+            user = session_user(self)
+            if not user:
+                return self._json(401, {"error": "not signed in"})
+            with db() as c:
+                rows = c.execute("SELECT id, topic, modules FROM roadmaps WHERE user_id = ?",
+                                 (user["id"],)).fetchall()
+            return self._json(200, review_questions(rows, self.clock_offset(), time.time()))
         if path == "/api/activity":
             # completion dates for the sidebar calendar: last 35 days per day count
             user = session_user(self)
             if not user:
                 return self._json(401, {"error": "not signed in"})
-            # minutes ahead of utc, so a module finished at 7 in the morning in kuala
-            # lumpur counts for that day and not the one before
-            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
-            try:
-                offset = max(-840, min(840, int(query.get("offset", ["0"])[0])))
-            except ValueError:
-                offset = 0
+            offset = self.clock_offset()
             days, week, total = {}, 0, None
             now = time.time()
             week_ago = now - 7 * 86400
@@ -1240,6 +1300,38 @@ class Handler(SimpleHTTPRequestHandler):
         if not row:
             return self._json(404, {"error": "roadmap not found"})
         return self._json(200, roadmap_json(row))
+
+    def clock_offset(self):
+        # minutes ahead of utc, so a module finished at 7 in the morning in kuala
+        # lumpur counts for that day and not the one before
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        try:
+            return max(-840, min(840, int(query.get("offset", ["0"])[0])))
+        except ValueError:
+            return 0
+
+    def handle_review(self, user, body):
+        # one answer of the daily review, saved as soon as it is given
+        roadmap_id, index, number, picked = (
+            body.get(key) for key in ("roadmapId", "index", "question", "picked"))
+        if not all(type(n) is int and 0 <= n < 2 ** 53 for n in (roadmap_id, index, number, picked)):
+            return self._json(400, {"error": "bad answer"})
+        with db() as c:
+            row = load_owned(c, user["id"], roadmap_id)
+        modules = json.loads(row["modules"]) if row else []
+        if index >= len(modules):
+            return self._json(404, {"error": "That question no longer exists."})
+        quiz = modules[index].get("quiz")
+        if (not modules[index].get("done") or not is_usable("quiz", quiz)
+                or number >= len(quiz["questions"])):
+            return self._json(404, {"error": "That question no longer exists."})
+        offset, now, result = self.clock_offset(), time.time(), {}
+
+        def grade(module):
+            result["right"] = grade_review(module, number, picked, offset, now)
+        if not update_module(user["id"], roadmap_id, index, grade):
+            return self._json(404, {"error": "That question no longer exists."})
+        return self._json(200, result)
 
     @staticmethod
     def generate(action, topic, module, number):

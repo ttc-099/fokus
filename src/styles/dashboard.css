@@ -115,6 +115,46 @@
   line-height: 20px;
 }
 
+/* the review sits between what comes next and the list of everything */
+.review-card {
+  grid-area: review;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid #dadce0;
+  border-radius: var(--r-md);
+}
+
+.review-card-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+
+.review-card-text p {
+  font: 400 14px/20px var(--font-body);
+  color: var(--on-surface-variant);
+}
+
+.dash-grid.has-review {
+  grid-template-areas:
+    "continue activity"
+    "review create"
+    "main create";
+  grid-template-rows: auto auto 1fr;
+}
+
+.dash .has-review .create-card {
+  margin-top: 0;
+}
+
 /* a new learner sees one card with one thing to do */
 .dash-grid.is-new {
   grid-template-columns: minmax(0, 640px);
@@ -531,6 +571,15 @@
       "create activity";
   }
 
+  .dash-grid.has-review {
+    grid-template-rows: none;
+    grid-template-areas:
+      "continue continue"
+      "review review"
+      "main main"
+      "create activity";
+  }
+
   .dash .create-card {
     margin-top: 0;
   }
@@ -546,6 +595,24 @@
       "main"
       "activity";
     gap: 16px;
+  }
+
+  .dash-grid.has-review {
+    grid-template-areas:
+      "continue"
+      "review"
+      "create"
+      "main"
+      "activity";
+  }
+
+  .review-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 16px;
+  }
+
+  .review-card .btn-outlined {
+    grid-column: 1 / -1;
   }
 
   .dash-grid.is-new {

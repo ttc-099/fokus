@@ -199,6 +199,23 @@ export interface Activity {
   total: number;
 }
 
+// one question of the daily review, with the module it comes from
+export interface ReviewQuestion extends QuizQuestion {
+  roadmapId: number;
+  topic: string;
+  index: number;
+  module: string;
+  question: number;
+}
+
+export interface Review {
+  due: number;
+  modules: number;
+  questions: ReviewQuestion[]; // one sitting, at most ten
+  nextDay: string | null;
+  nextCount: number;
+}
+
 // what a failed request throws. the status tells a page that is really gone (404)
 // from a server that did not answer (null), and a refused topic carries suggestions
 export class ApiError extends Error {
@@ -251,6 +268,9 @@ const named = <T extends { topic: string }>(r: T): T =>
   /^[a-z]+\b/.test(r.topic) ? { ...r, topic: r.topic[0].toUpperCase() + r.topic.slice(1) } : r;
 const oneRoadmap = (method: string, path: string, body?: object) => request<Roadmap>(method, path, body).then(named);
 
+// minutes ahead of utc
+const clockOffset = () => -new Date().getTimezoneOffset();
+
 export const api = {
   // auth
   me: () => request<User>("GET", "/me"),
@@ -266,8 +286,12 @@ export const api = {
   listRoadmaps: () => request<RoadmapSummary[]>("GET", "/roadmaps").then((list) => list.map(named)),
   validateTopic: (topic: string) =>
     request<{ ok: boolean; suggestions: string[] }>("POST", "/validate-topic", { topic }),
-  // the server groups finished modules by the learner's own calendar day
-  activity: () => request<Activity>("GET", `/activity?offset=${-new Date().getTimezoneOffset()}`),
+  // the server counts in the learner's own calendar days
+  activity: () => request<Activity>("GET", `/activity?offset=${clockOffset()}`),
+  review: () => request<Review>("GET", `/review?offset=${clockOffset()}`)
+    .then((r) => ({ ...r, questions: r.questions.map(named) })),
+  answerReview: ({ roadmapId, index, question }: ReviewQuestion, picked: number) =>
+    request<{ right: boolean }>("POST", `/review?offset=${clockOffset()}`, { roadmapId, index, question, picked }),
   metrics: () => request<EngineMetrics>("GET", "/metrics"),
   adminStats: () => request<AdminStats>("GET", "/admin/stats"),
   adminUsers: () => request<AdminUser[]>("GET", "/admin/users"),

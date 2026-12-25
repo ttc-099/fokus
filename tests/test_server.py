@@ -142,6 +142,83 @@ class ServerTest(unittest.TestCase):
         self.act("toggle", 1)
         self.assertAlmostEqual(self.call("/api/roadmaps")[1][0]["lastDone"], time.time(), delta=5)
 
+    def finish(self, index, days_ago, count=3):
+        def change(module):
+            module.update(done=True, doneAt=time.time() - days_ago * 86400,
+                          quiz={"v": 2, "questions": quiz(count)["questions"], "pass": 2})
+        self.server.update_module(1, self.roadmap, index, change)
+
+    def review(self):
+        return self.call("/api/review")[1]
+
+    def answer(self, question, picked, index=0):
+        return self.call("/api/review", {"roadmapId": self.roadmap, "index": index,
+                                         "question": question, "picked": picked})
+
+    def days_until(self, index, question):
+        due = self.module(index)["reviews"][str(question)]["due"]
+        return round((due - time.time()) / 86400)
+
+    def test_a_finished_module_comes_back_the_next_day(self):
+        self.assertEqual(self.review()["due"], 0)
+        self.assertIsNone(self.review()["nextDay"])
+        self.finish(0, days_ago=0)
+        self.assertEqual(self.review()["due"], 0)
+        tomorrow = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 86400))
+        self.assertEqual((self.review()["nextDay"], self.review()["nextCount"]), (tomorrow, 3))
+        self.finish(0, days_ago=1)
+        self.assertEqual((self.review()["due"], self.review()["modules"]), (3, 1))
+
+    def test_a_right_answer_waits_longer_each_time_and_a_wrong_one_starts_again(self):
+        self.finish(0, days_ago=2)
+        for wait in (3, 7, 14, 30, 60, 60):
+            self.assertEqual(self.answer(0, 0), (200, {"right": True}))
+            self.assertEqual(self.days_until(0, 0), wait)
+
+            def bring_forward(module):
+                module["reviews"]["0"]["due"] = time.time()
+            self.server.update_module(1, self.roadmap, 0, bring_forward)
+        self.assertEqual(self.answer(0, 2), (200, {"right": False}))
+        self.assertEqual(self.days_until(0, 0), 1)
+
+    def test_the_same_answer_sent_twice_counts_once(self):
+        self.finish(0, days_ago=2)
+        self.answer(1, 0)
+        self.answer(1, 0)
+        self.assertEqual(self.days_until(0, 1), 3)
+        self.assertEqual(self.review()["due"], 2)
+
+    def test_a_sitting_has_ten_questions_and_the_longest_overdue_come_first(self):
+        for index, days_ago in enumerate((2, 9, 4)):
+            self.finish(index, days_ago, count=5)
+        review = self.review()
+        self.assertEqual((review["due"], len(review["questions"])), (15, 10))
+        self.assertEqual([q["index"] for q in review["questions"]], [1] * 5 + [2] * 5)
+
+    def test_the_review_follows_the_learners_clock(self):
+        # finished late on one evening in kuala lumpur, ready the next morning there
+        self.finish(0, days_ago=0)
+        evening = 1772463600  # 23:00 on 2 march at utc+8
+        rows = [{"id": 1, "topic": "Chess", "modules": json.dumps([
+            {"title": "M", "done": True, "doneAt": evening,
+             "quiz": {"questions": quiz(3)["questions"], "pass": 2}}])}]
+        morning = evening + 9 * 3600
+        self.assertEqual(self.server.review_questions(rows, 480, morning)["due"], 3)
+        self.assertEqual(self.server.review_questions(rows, 480, evening + 600)["due"], 0)
+
+    def test_the_review_only_takes_answers_to_real_questions_of_the_learner(self):
+        self.finish(0, days_ago=2)
+        self.assertEqual(self.answer(9, 0)[0], 404)
+        self.assertEqual(self.answer(0, 0, index=1)[0], 404)  # not finished
+        self.assertEqual(self.answer(0, 0, index=99)[0], 404)
+        for bad in (-1, "0", None, True, 1.5):
+            self.assertEqual(self.answer(bad, 0)[0], 400)
+        self.call("/api/auth/register", {"username": "someone", "password": "secret1"})
+        self.assertEqual(self.review()["due"], 0)
+        self.assertEqual(self.answer(0, 0)[0], 404)
+        self.cookie = ""
+        self.assertEqual(self.call("/api/review")[0], 401)
+
     def test_an_empty_guide_is_an_error_and_can_be_retried(self):
         self.server.groq_chat = lambda *a, **k: {"content": ""}
         self.assertEqual(self.act("detail", 0), 502)

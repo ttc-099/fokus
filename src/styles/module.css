@@ -496,13 +496,21 @@
   padding: 0;
   border: 0;
 }
-.quiz-q-text {
+.quiz-legend {
+  display: grid;
+  gap: 4px;
   padding: 0;
+}
+.quiz-about {
+  font: 400 14px/20px var(--font-body);
+  color: var(--on-surface-variant);
+}
+.quiz-q-text {
   font: 500 18px/26px var(--font-title);
   color: var(--on-surface);
 }
 /* focus moves here by itself with each new question, so it draws no ring */
-.quiz-q-text:focus,
+.quiz-legend:focus,
 .quiz-score:focus {
   outline: none;
 }
@@ -656,6 +664,63 @@
 }
 .quiz-result .btn-primary {
   margin-top: 16px;
+}
+
+/* ---------- the daily review ---------- */
+.review-page {
+  width: 100%;
+  max-width: 740px;
+  margin-inline: auto;
+}
+.review-empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.review-empty.section-card > h2 {
+  margin: 0;
+}
+.review-empty p {
+  max-width: 60ch;
+  font: 400 16px/24px var(--font-body);
+  color: var(--on-surface-variant);
+}
+.review-empty .btn-primary {
+  margin-top: 12px;
+}
+/* the guides behind the missed questions */
+.review-read {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font: 400 14px/20px var(--font-body);
+}
+.review-read a {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.review-read span {
+  display: block;
+}
+.quiz-result .content-error {
+  width: 100%;
+  margin: 16px 0 0;
+}
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.review-actions .btn-primary {
+  margin-top: 0;
+}
+.review-actions .btn-outlined {
+  background: var(--surface);
 }
 
 /* the way forward */
@@ -826,6 +891,11 @@
   .quiz-result {
     scroll-margin-top: calc(var(--bar-h) + 48px + 16px);
   }
+  /* the review page has no second bar */
+  .review-page .quiz-block,
+  .review-page .quiz-result {
+    scroll-margin-top: calc(var(--bar-h) + 20px);
+  }
   .quiz-result {
     padding: 16px;
   }
@@ -833,6 +903,8 @@
   .quiz-result {
     justify-items: stretch;
   }
+  .review-actions > *,
+  .review-empty .btn-primary,
   .quiz-foot .btn-primary,
   .quiz-result .btn-primary,
   .module-actions .btn-primary,
