@@ -1,20 +1,21 @@
 // src/components/Sidebar.tsx
 // the navigation drawer under the app bar: the sections, every roadmap with
-// its hue dot, and the account with sign out at the bottom. the list and the
-// account are the same components the phone sheet uses (MobileMenu), which
-// never shows this column. inside a roadmap the drawer is the course panel.
+// its hue dot, and the account with sign out at the bottom. inside a roadmap the
+// drawer is the course panel. a phone has the tabs instead, and inside a module
+// the course panel shrinks to the bar on top
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api, useAuth, type RoadmapSummary } from "../services/api";
 import { signOut } from "../services/session";
-import { offline } from "../services/offline";
+import { savedSummaries, useDue } from "../services/roadmaps";
+import { usePhone } from "../services/screen";
 import { IconMap, IconGrid, IconReview, IconSettings, IconChart, IconUsers, IconLayers, IconLogout } from "./icons";
 import { hueOf } from "./hue";
 import CourseSidebar from "./CourseSidebar";
 
-// the sections, then every roadmap with its hue dot. shared by the drawer and the sheet
-export const SideNav = () => {
+// the sections, then every roadmap with its hue dot
+const SideNav = () => {
   const location = useLocation();
   const { user } = useAuth();
   // admins are strictly admins: skip the learner list entirely
@@ -23,7 +24,7 @@ export const SideNav = () => {
   const [roadmaps, setRoadmaps] = useState<RoadmapSummary[] | null>(null);
   // true when the list came from this device rather than the server
   const [offlineOnly, setOfflineOnly] = useState(false);
-  const [due, setDue] = useState(0); // questions ready in the daily review
+  const due = useDue(!isAdmin); // questions ready in the daily review
 
   // the list refreshes when the route changes, and whenever another part of
   // the app creates, toggles or deletes something (the fokus:roadmap-updated event)
@@ -31,17 +32,11 @@ export const SideNav = () => {
     if (isAdmin) return;
     const reload = () => {
       setOfflineOnly(false);
-      api.review().then((r) => setDue(r.due)).catch(() => setDue(0));
       api.listRoadmaps()
         .then(setRoadmaps)
         .catch(() => {
           // offline: the copies kept on this device are still openable
-          setRoadmaps(offline.list().map(({ roadmap: r }) => ({
-            id: r.id, topic: r.topic, createdAt: r.createdAt,
-            total: r.modules.length,
-            done: r.modules.filter((m) => m.done).length,
-            next: r.modules.find((m) => !m.done)?.title ?? null,
-          })));
+          setRoadmaps(savedSummaries());
           setOfflineOnly(true);
         });
     };
@@ -113,8 +108,8 @@ export const SideNav = () => {
   );
 };
 
-// the account and the way out, the footer of the drawer and of the sheet
-export const SideAccount = () => {
+// the account and the way out
+const SideAccount = () => {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
   if (!user) return null;
@@ -140,6 +135,7 @@ export const SideAccount = () => {
 
 const Sidebar = () => {
   const location = useLocation();
+  const phone = usePhone();
   // inside a roadmap the drawer turns into the course panel
   const courseMatch = location.pathname.match(/^\/roadmap\/(\d+)(?:\/m\/(\d+))?/);
 
@@ -152,6 +148,7 @@ const Sidebar = () => {
     );
   }
 
+  if (phone) return null;
   return (
     <aside className="sidebar">
       <div className="sidebar-inner">

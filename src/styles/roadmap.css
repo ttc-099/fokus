@@ -482,7 +482,7 @@
   display: none;
 }
 
-/* ---------- phones: one bar under the top bar, the outline expands below it ---------- */
+/* ---------- phones: one bar on top, the outline expands below it ---------- */
 @media (max-width: 860px) {
   .roadmap-page {
     padding-bottom: 32px;
@@ -545,7 +545,7 @@
   .sidebar.course-side:not(.at-roadmap) {
     display: block;
     position: sticky;
-    top: var(--bar-h);
+    top: 0;
     z-index: 40;
     width: 100%;
     height: auto;

@@ -7,7 +7,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, useAuth } from "../services/api";
 import { safeNext } from "../services/next";
 import { usePageTitle } from "../services/pageTitle";
-import { IconCheck, IconEye, IconEyeOff } from "../components/icons";
+import { IconBack, IconCheck, IconEye, IconEyeOff } from "../components/icons";
 
 const Login = () => {
   const { setUser } = useAuth();
@@ -66,6 +66,7 @@ const Login = () => {
   return (
     <main className="auth-page">
       <div className="auth-card">
+        <Link to="/" className="icon-btn auth-back" aria-label="Back"><IconBack size={24} /></Link>
         <Link to="/" className="auth-brand" aria-label="FOKUS home">
           <span className="brand-mark" aria-hidden="true">F</span>
           <span className="brand-name">FOKUS</span>

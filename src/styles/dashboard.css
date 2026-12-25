@@ -5,7 +5,7 @@
   gap: 24px;
 }
 
-/* ---------- continue card, tonal, the first thing the eye lands on ---------- */
+/* ---------- continue card, in the colour of its roadmap, the first thing the eye lands on ---------- */
 .continue-card {
   grid-area: continue;
   display: grid;
@@ -14,8 +14,14 @@
   gap: 20px 24px;
   padding: 24px;
   border-radius: var(--r-lg);
-  background: var(--secondary-container);
-  color: var(--on-secondary-container);
+  background-color: var(--hue-2);
+  background-image: linear-gradient(135deg, var(--hue), var(--hue-2));
+  color: var(--hue-ink);
+}
+
+.continue-card .btn-primary {
+  background: var(--surface);
+  color: var(--on-surface);
 }
 
 .continue-info {
@@ -26,13 +32,11 @@
 
 .continue-label {
   font: 500 12px/16px var(--font-body);
-  color: var(--on-secondary-container);
 }
 
 .continue-topic {
   font: 500 28px/36px var(--font-title);
   letter-spacing: -0.01em;
-  color: var(--on-secondary-container);
   overflow-wrap: anywhere;
 }
 
@@ -43,7 +47,6 @@
   min-width: 0;
   margin-top: 4px;
   font: 400 14px/20px var(--font-body);
-  color: var(--on-secondary-container);
 }
 
 .continue-next-label {
@@ -66,7 +69,11 @@
 .continue-bar .progress-bar {
   flex: 1;
   height: 8px;
-  background: color-mix(in srgb, var(--on-secondary-container) 14%, transparent);
+  background: color-mix(in srgb, var(--hue-ink) 28%, transparent);
+}
+
+.continue-bar .progress-fill {
+  background: var(--hue-ink);
 }
 
 .continue-progress {
@@ -103,6 +110,13 @@
   display: grid;
   gap: 12px;
   min-width: 0;
+}
+
+.dash-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .dash-section-title {
@@ -325,11 +339,11 @@
   width: 100%;
 }
 
-.dash .create-card .text-field {
+.create-card .text-field {
   padding: 0 16px;
 }
 
-.dash .create-card .text-field:focus {
+.create-card .text-field:focus {
   padding-bottom: 0;
   box-shadow: none;
 }
@@ -582,73 +596,5 @@
 
   .dash .create-card {
     margin-top: 0;
-  }
-}
-
-/* ---------- phones: continue, the create box, the cards, then activity ---------- */
-@media (max-width: 860px) {
-  .dash-grid {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "continue"
-      "create"
-      "main"
-      "activity";
-    gap: 16px;
-  }
-
-  .dash-grid.has-review {
-    grid-template-areas:
-      "continue"
-      "review"
-      "create"
-      "main"
-      "activity";
-  }
-
-  .review-card {
-    grid-template-columns: auto minmax(0, 1fr);
-    padding: 16px;
-  }
-
-  .review-card .btn-outlined {
-    grid-column: 1 / -1;
-  }
-
-  .dash-grid.is-new {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .dash .is-new .create-card {
-    padding: 20px;
-  }
-
-  .continue-card {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 20px;
-    gap: 16px;
-  }
-
-  .continue-topic {
-    font-size: 22px;
-    line-height: 28px;
-  }
-
-  .continue-side .btn-primary {
-    width: 100%;
-  }
-
-  .dash-main {
-    margin-top: 8px;
-  }
-
-  .assist-chip,
-  .gate-chip {
-    min-height: 40px;
-  }
-
-  .activity-grid {
-    grid-template-columns: 32px repeat(7, minmax(0, 1fr));
-    grid-auto-rows: 28px;
   }
 }

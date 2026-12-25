@@ -7,6 +7,7 @@
 @import "./styles/roadmap.css";
 @import "./styles/module.css";
 @import "./styles/pages.css";
+@import "./styles/phone.css";
 
 :root {
   /* material 3, google theme */
@@ -91,6 +92,19 @@ body,
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* every control draws its own pressed state */
+  -webkit-tap-highlight-color: transparent;
+}
+
+a,
+button,
+label {
+  touch-action: manipulation;
+}
+
+button {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 body {
@@ -164,8 +178,7 @@ img {
 .headline-small {
   font: 500 24px/32px var(--font-title);
 }
-.page-title,
-h1.page-title {
+.page-title {
   font: 500 22px/28px var(--font-title);
   color: var(--on-surface);
   letter-spacing: -0.01em;

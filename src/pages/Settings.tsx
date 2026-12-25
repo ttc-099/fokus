@@ -2,7 +2,7 @@
 // account + data management (only real controls)
 
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, useAuth, type AdminStats, type RoadmapSummary } from "../services/api";
 import { offline } from "../services/offline";
 import { dayFirst, ago } from "../services/format";
@@ -11,10 +11,13 @@ import { usePageTitle } from "../services/pageTitle";
 import { roadmapsChanged } from "../services/events";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { LoadError } from "../components/LoadError";
+import { IconBack } from "../components/icons";
+import { usePhone } from "../services/screen";
 
 const Settings = () => {
   usePageTitle("Settings");
   const { user, setUser } = useAuth();
+  const phone = usePhone();
   const navigate = useNavigate();
   const [roadmaps, setRoadmaps] = useState<RoadmapSummary[] | null>(null);
   const [roadmapsError, setRoadmapsError] = useState(false);
@@ -74,7 +77,10 @@ const Settings = () => {
 
   return (
     <div className="page">
-      <h1 className="page-title">Settings</h1>
+      <div className="page-bar page-bar-inner">
+        {phone && !isAdmin && <Link to="/" className="icon-btn" aria-label="Back to home"><IconBack size={24} /></Link>}
+        <h1 className="page-title">Settings</h1>
+      </div>
 
       <div className="settings-stack">
         {isAdmin && (

@@ -55,6 +55,10 @@
   gap: 10px;
 }
 
+.auth-card .auth-back {
+  display: none;
+}
+
 .auth-head {
   display: grid;
   gap: 4px;
@@ -432,44 +436,4 @@
   margin: 0 auto;
   padding: 16px 24px 24px;
   border-top: 1px solid #dadce0;
-}
-
-/* ---------- phones ---------- */
-@media (max-width: 860px) {
-  .lp-h1 {
-    font-size: 32px;
-    line-height: 40px;
-  }
-
-  .lp-hero {
-    padding: 32px 16px 48px;
-  }
-
-  .lp-demo {
-    padding: 16px;
-  }
-
-  .lp-cell-name {
-    white-space: normal;
-  }
-
-  /* the hero carries both calls to action, the bar keeps only sign in */
-  .lp-nav .lp-nav-create {
-    display: none;
-  }
-}
-
-@media (max-width: 480px) {
-  .auth-card {
-    padding: 24px;
-  }
-
-  .lp-nav {
-    padding: 8px 16px;
-  }
-
-  .lp-nav .btn-primary,
-  .lp-nav .btn-outlined {
-    padding: 0 16px;
-  }
 }

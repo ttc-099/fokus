@@ -32,7 +32,15 @@ test("a learner with a roadmap can open every page of it on a phone", async ({ p
   await expect(page).toHaveURL(/\/fokus\/?$/, { timeout: 15_000 });
   await fits(page, "dashboard");
 
-  await page.locator(".roadmap-card").first().click();
+  // every tab opens its page, and the page says which one it is
+  const tabs = page.getByRole("navigation", { name: "Main" });
+  for (const [tab, heading] of [["Review", "Daily review"], ["New", "What do you want to learn?"], ["Roadmaps", "My roadmaps"]]) {
+    await tabs.getByRole("link", { name: tab }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    await expect(tabs.locator("[aria-current=page]")).toContainText(tab);
+    await fits(page, tab);
+  }
+  await page.locator(".roadmap-row", { hasText: "Origami" }).click();
   await expect(page.locator(".cell-name").first()).toBeVisible();
   await fits(page, "roadmap");
   // the page is the list of modules, so the bar that opens that list stays away
@@ -41,6 +49,7 @@ test("a learner with a roadmap can open every page of it on a phone", async ({ p
   await page.locator(".cell-name").first().click();
   await expect(page.getByRole("heading", { name: /Watch/ })).toBeVisible();
   await fits(page, "module");
+  await expect(tabs).toHaveCount(0); // the lesson has the whole screen
   const toggle = page.locator(".course-toggle");
   await expect(toggle).toContainText("Module 1 of 5");
   await toggle.click();
@@ -50,6 +59,43 @@ test("a learner with a roadmap can open every page of it on a phone", async ({ p
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await page.getByRole("link", { name: "Back to the roadmap" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Origami");
+
+  await tabs.getByRole("link", { name: "Home" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
+  await fits(page, "settings");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test("the daily review opens over the page, and the back button of the phone closes it", async ({ page }) => {
+  await page.route(/youtube/, (r) => r.abort());
+  const api = await apiClient(apiBase);
+  const name = uniqueName("pw_back");
+  await signUp(api, name);
+  await seedRoadmap(name, "Databases", ["Tables"], { ...WRITTEN, done: true, doneAt: Date.now() / 1000 - 2 * 86400 });
+  await api.dispose();
+  await page.goto("/fokus/login?next=/review");
+  await page.getByPlaceholder("3-24 letters, numbers or _").fill(name);
+  await page.getByPlaceholder("At least 6 characters").fill("pw-pass-123");
+  await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+  await expect(page.getByRole("heading", { name: "4 questions ready" })).toBeVisible();
+  await expect(page.locator(".tab-count")).toContainText("4");
+  await page.getByRole("button", { name: "Start" }).click();
+  await answer(page, true);
+  // the button at the bottom is on top of everything
+  await goOn(page);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "3 questions ready" })).toBeVisible();
+  await page.getByRole("button", { name: "Start" }).click();
+  for (let i = 0; i < 3; i++) {
+    await answer(page, true);
+    await goOn(page);
+  }
+  await expect(page.locator(".quiz-score")).toHaveText("You remembered 3 of 3");
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("heading", { name: "Nothing to review today" })).toBeVisible();
+  await expect(page.locator(".tab-count")).toHaveCount(0);
 });
 
 test("a long topic is cut at its end in the bar of a module, never at its start", async ({ page }) => {
@@ -82,10 +128,10 @@ test("on a phone every question stays on the screen with its explanation and the
   await page.getByPlaceholder("At least 6 characters").fill("pw-pass-123");
   await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
   await page.getByRole("button", { name: "Start the check" }).click();
-  // clear of the two bars at the top and of the bottom edge
+  // clear of the bar at the top and of the bottom edge
   const onScreen = async (selector: string) => {
     const box = (await page.locator(selector).boundingBox())!;
-    expect(box.y, `${selector} is under the bars`).toBeGreaterThanOrEqual(112);
+    expect(box.y, `${selector} is under the bars`).toBeGreaterThanOrEqual(56);
     expect(box.y + box.height, `${selector} is below the screen`).toBeLessThanOrEqual(844);
   };
   for (let i = 0; i < 4; i++) {
@@ -97,6 +143,10 @@ test("on a phone every question stays on the screen with its explanation and the
   await expect(page.getByText("3 of 4 correct")).toBeVisible();
   await onScreen(".quiz-result");
   await fits(page, "quiz result");
+  // leaving a passed check shows the way on in the page itself
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Continue to module 2" })).toBeVisible();
 });
 
 test("the admin tables scroll inside their cards on a phone", async ({ page }) => {

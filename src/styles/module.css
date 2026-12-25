@@ -484,6 +484,9 @@
   /* the explanation grows into the page below; the question must not move for it */
   overflow-anchor: none;
 }
+.study-body {
+  min-width: 0;
+}
 .quiz-progress {
   display: grid;
   gap: 8px;
@@ -653,7 +656,26 @@
   background: var(--success-container);
   color: var(--on-success-container);
 }
-.section-card .quiz-score {
+/* one small card for each question */
+.quiz-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.quiz-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 30px;
+  border-radius: var(--r-xs);
+  background: var(--error);
+  color: var(--on-error);
+}
+.quiz-mark.right {
+  background: var(--success);
+}
+.quiz-result .quiz-score {
   margin: 0;
   font: 500 20px/28px var(--font-title);
   color: inherit;
@@ -847,10 +869,10 @@
   .source-chip {
     padding: 0 12px;
   }
-  /* the section top lands under the phone bar and the course bar */
+  /* the section top lands under the bar of the module */
   .section-card {
     padding: 20px 16px;
-    scroll-margin-top: calc(var(--bar-h) + 48px + 12px);
+    scroll-margin-top: calc(var(--phone-bar) + 12px);
   }
   /* the channel goes under the title, the link arrow stays on the right */
   .video-row {
@@ -883,30 +905,7 @@
   .quiz-intro-card {
     padding: 16px;
   }
-  .quiz-opt {
-    gap: 12px;
-    padding: 11px;
-  }
-  .quiz-block,
-  .quiz-result {
-    scroll-margin-top: calc(var(--bar-h) + 48px + 16px);
-  }
-  /* the review page has no second bar */
-  .review-page .quiz-block,
-  .review-page .quiz-result {
-    scroll-margin-top: calc(var(--bar-h) + 20px);
-  }
-  .quiz-result {
-    padding: 16px;
-  }
-  .quiz-foot,
-  .quiz-result {
-    justify-items: stretch;
-  }
-  .review-actions > *,
   .review-empty .btn-primary,
-  .quiz-foot .btn-primary,
-  .quiz-result .btn-primary,
   .module-actions .btn-primary,
   .module-actions .btn-outlined {
     width: 100%;

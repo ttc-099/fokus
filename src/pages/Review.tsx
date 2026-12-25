@@ -7,7 +7,9 @@ import { Link } from "react-router-dom";
 import { api, type Review as ReviewData, type ReviewQuestion } from "../services/api";
 import { roadmapsChanged } from "../services/events";
 import { shortDay } from "../services/format";
+import { useOpened } from "../services/opened";
 import { usePageTitle } from "../services/pageTitle";
+import { usePhone } from "../services/screen";
 import { LoadError } from "../components/LoadError";
 import Questions, { Result } from "../components/Questions";
 
@@ -17,6 +19,10 @@ interface Answer { question: ReviewQuestion; picked: number }
 
 const Review = () => {
   usePageTitle("Daily review");
+  const phone = usePhone();
+  const { isOpen, open, close } = useOpened("start");
+  // the tab of a phone says what is ready, and the questions open over it
+  const asking = isOpen || !phone;
   const [review, setReview] = useState<ReviewData | null>(null);
   const [failed, setFailed] = useState(false);
   const [set, setSet] = useState(1); // a second helping starts the questions afresh
@@ -30,7 +36,17 @@ const Review = () => {
     setFailed(false);
     api.review().then(setReview).catch(() => setFailed(true));
   };
-  useEffect(load, []);
+  // opened, and again after leaving the questions, once the last answers are in
+  useEffect(() => {
+    let left = false;
+    Promise.all(saving.current).then(() => {
+      if (left) return;
+      setRight(null);
+      setAfter(null);
+      load();
+    });
+    return () => { left = true; };
+  }, [asking]);
 
   // the answer itself when it could not be saved
   const save = (answer: Answer) =>
@@ -82,15 +98,25 @@ const Review = () => {
           </p>
           <Link to="/" className="btn-primary">Go to my roadmaps</Link>
         </section>
+      ) : !asking ? (
+        <section className="review-start">
+          <h2>{count(review.due)} ready</h2>
+          <p>
+            They come from {review.modules} module{review.modules === 1 ? "" : "s"} you finished.
+            {review.due > questions.length && ` You get ${questions.length} at a time.`}
+          </p>
+          <button type="button" className="btn-primary" onClick={open}>Start</button>
+        </section>
       ) : (
         <section className="section-card" aria-label="Questions">
           {right === null ? (
-            <Questions key={set} questions={questions} takeFocus={set > 1}
+            <Questions key={set} questions={questions} takeFocus={set > 1} onClose={close}
                        about={(i) => `${questions[i].module} in ${questions[i].topic}`}
                        onAnswer={(i, picked) => saving.current.push(save({ question: questions[i], picked }))}
                        onDone={(places) => { setRight(places); settle(); }} />
           ) : (
-            <Result title={`You remembered ${right.length} of ${questions.length}`} good={missed.length === 0}>
+            <Result title={`You remembered ${right.length} of ${questions.length}`} good={missed.length === 0}
+                    marks={questions.map((_, i) => right.includes(i))} onClose={close}>
               <p>
                 {missed.length === 0
                   ? "Each of these comes back later, after a longer break every time."

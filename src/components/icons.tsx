@@ -28,6 +28,13 @@ const svg = (path: React.ReactNode, { size = 20, className }: IconProps) => (
 export const IconGrid = (p: IconProps) =>
   svg(<><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>, p);
 
+export const IconHome = (p: IconProps) =>
+  svg(<><path d="M3 10.5 12 3l9 7.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M9.5 21v-6h5v6" /></>, p);
+
+// a card with a second one behind it
+export const IconDeck = (p: IconProps) =>
+  svg(<><rect x="3" y="7" width="13" height="14" rx="2" /><path d="M8 3h11a2 2 0 0 1 2 2v12" /></>, p);
+
 export const IconSettings = (p: IconProps) =>
   svg(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></>, p);
 
@@ -93,10 +100,6 @@ export const IconQuiz = (p: IconProps) =>
 // a bookmark, for keeping a roadmap on the device
 export const IconBookmark = (p: IconProps) =>
   svg(<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />, { ...p, size: p.size ?? 16 });
-
-// three lines, for the phone menu
-export const IconMenu = (p: IconProps) =>
-  svg(<><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></>, { ...p, size: p.size ?? 22 });
 
 // a cross, for closing things
 export const IconClose = (p: IconProps) =>

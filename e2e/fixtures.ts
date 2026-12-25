@@ -78,7 +78,7 @@ export function expectGateRejection(res: ApiResult) {
 export async function seedRoadmap(username: string, topic: string, titles: string[], extra: object = {}) {
   const { createRequire } = await import("node:module");
   const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite");
-  const db = new DatabaseSync(new URL(".instance/fokus.db", import.meta.url).pathname);
+  const db = new DatabaseSync(new URL(`.instance/${process.env.FOKUS_TEST_PORT || 8799}/fokus.db`, import.meta.url).pathname);
   try {
     const user = db.prepare("SELECT id FROM users WHERE username = ?").get(username);
     const modules = JSON.stringify(titles.map((t) => ({ title: t, description: `about ${t}`, ...extra })));

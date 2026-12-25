@@ -1,0 +1,809 @@
+/* the app on a phone, up to 860px: tabs at the bottom, large page titles, short
+   rows, and questions that take the whole screen */
+
+.wide-only {
+  display: inline;
+}
+
+.page-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.roadmap-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* the topic box as a page of its own */
+.new-page {
+  max-width: 640px;
+}
+.new-page .create-intro {
+  margin-top: -12px;
+}
+.new-page .create-card {
+  display: grid;
+  gap: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+@media (max-width: 860px) {
+  :root {
+    --tabs-h: 68px;
+    --phone-bar: calc(56px + env(safe-area-inset-top));
+    --r-card: 20px;
+  }
+
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  .wide-only {
+    display: none;
+  }
+
+  .shell-body {
+    flex-direction: column;
+  }
+
+  .main-canvas {
+    padding: calc(16px + env(safe-area-inset-top)) 16px 24px;
+  }
+
+  .app-shell .page {
+    gap: 16px;
+  }
+
+  /* ---------- the title a page starts with ---------- */
+  .app-shell .page-title,
+  .dash .headline-small,
+  .roadmap-head .headline-small {
+    font: 700 28px/34px var(--font-title);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .page-bar {
+    min-height: 40px;
+  }
+  .app-shell .page > .page-title {
+    padding: 3px 0;
+  }
+
+  .page-bar .avatar {
+    width: 40px;
+    height: 40px;
+    text-decoration: none;
+  }
+
+  /* a page reached from another one: the arrow, then its name */
+  .page-bar-inner {
+    justify-content: flex-start;
+    gap: 8px;
+    margin-left: -8px;
+  }
+  .app-shell .page-bar-inner .page-title {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  /* ---------- tabs ---------- */
+  .tab-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    height: calc(var(--tabs-h) + env(safe-area-inset-bottom));
+    padding: 0 8px env(safe-area-inset-bottom);
+    background: var(--surface);
+    border-top: 1px solid var(--surface-variant);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .tab {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: var(--on-surface-variant);
+    font: 500 12px/16px var(--font-body);
+  }
+  .tab:focus-visible {
+    outline-offset: -3px;
+    border-radius: var(--r-md);
+  }
+  .tab-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 32px;
+    border-radius: var(--r-full);
+    transition: background-color 0.15s var(--ease);
+  }
+  .tab:active .tab-icon {
+    background: var(--state-press);
+  }
+  .tab.active {
+    color: var(--on-surface);
+    font-weight: 600;
+  }
+  .tab.active .tab-icon {
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+  }
+  .tab-count {
+    position: absolute;
+    top: -2px;
+    left: 32px;
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: var(--r-full);
+    background: var(--error);
+    color: var(--on-error);
+    font: 600 11px/18px var(--font-body);
+    text-align: center;
+  }
+
+  /* ---------- controls and cards ---------- */
+  .btn-primary,
+  .btn-secondary,
+  .btn-outlined {
+    transition: transform 0.12s var(--ease), background-color 0.15s var(--ease);
+  }
+  .btn-primary:active:not(:disabled),
+  .btn-secondary:active:not(:disabled),
+  .btn-outlined:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .app-shell .section-card,
+  .app-shell .setting-card,
+  .app-shell .create-card,
+  .activity-card,
+  .review-card,
+  .timeline-card {
+    border-color: transparent;
+    border-radius: var(--r-card);
+  }
+
+  /* ---------- home ---------- */
+  .dash-grid,
+  .dash-grid.has-review,
+  .dash-grid.is-new {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  /* the roadmap in hand is the top card of a deck */
+  .continue-card {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    margin-bottom: 14px;
+    padding: 24px 20px 20px;
+    border-radius: 24px;
+  }
+  .continue-card::before,
+  .continue-card::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    height: 40px;
+    border-radius: 0 0 24px 24px;
+    background: var(--hue);
+  }
+  .continue-card::before {
+    left: 12px;
+    right: 12px;
+    bottom: -7px;
+    opacity: 0.5;
+  }
+  .continue-card::after {
+    left: 26px;
+    right: 26px;
+    bottom: -14px;
+    opacity: 0.25;
+  }
+  .dash-grid {
+    position: relative;
+    z-index: 0;
+  }
+  .continue-label {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .continue-topic {
+    font: 700 26px/32px var(--font-title);
+  }
+  .continue-next {
+    flex-direction: column;
+    gap: 0;
+    margin-top: 12px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .continue-next-label {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+  }
+  .continue-bar {
+    order: 1;
+  }
+  .continue-side {
+    order: 2;
+  }
+  .continue-progress {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .continue-side .btn-primary {
+    width: 100%;
+    height: 48px;
+    font-size: 16px;
+  }
+
+  .review-card {
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .dash-main {
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .dash-section-title {
+    font: 600 18px/24px var(--font-title);
+  }
+  .dash-section-head a {
+    padding: 8px 0;
+    font-weight: 500;
+  }
+
+  .dash .create-card {
+    margin-top: 0;
+    padding: 20px;
+  }
+
+  /* one roadmap in a row, a small card of its deck in front */
+  .roadmap-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 76px;
+    padding: 8px;
+    margin: 0 -8px;
+    border-radius: var(--r-lg);
+    color: var(--on-surface);
+  }
+  .roadmap-row:active {
+    background: var(--state-hover);
+  }
+  .row-deck {
+    position: relative;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 56px;
+    margin-right: 5px;
+    border-radius: 10px;
+    background: var(--hue);
+    color: var(--hue-ink);
+    font: 600 14px/20px var(--font-title);
+    isolation: isolate;
+  }
+  .row-deck::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 5px -5px 5px 20px;
+    border-radius: 0 8px 8px 0;
+    background: var(--hue);
+    opacity: 0.4;
+  }
+  .row-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .row-topic {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font: 600 16px/22px var(--font-title);
+  }
+  .row-next {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--on-surface-variant);
+  }
+
+  .assist-chip,
+  .gate-chip {
+    min-height: 40px;
+  }
+
+  .activity-grid {
+    grid-template-columns: 32px repeat(7, minmax(0, 1fr));
+    grid-auto-rows: 28px;
+  }
+  .activity-grid.one-week {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-auto-rows: 32px;
+    gap: 8px;
+  }
+  .one-week .activity-corner,
+  .one-week .activity-month,
+  .one-week + .activity-legend {
+    display: none;
+  }
+  .one-week .activity-day {
+    justify-self: center;
+    width: 32px;
+    border-radius: 50%;
+  }
+  .activity-more {
+    justify-self: start;
+    margin: -4px 0 -10px -16px;
+  }
+
+  /* ---------- a new roadmap ---------- */
+  .new-page .create-intro {
+    margin-top: -8px;
+  }
+  .new-page .create-card {
+    padding: 0;
+    background: none;
+    overflow: visible;
+  }
+  .new-roadmap-form .text-field {
+    height: 60px;
+    padding: 0 16px;
+    border: 2px solid transparent;
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+  .dash .new-roadmap-form .text-field {
+    background: var(--surface-high);
+  }
+  .new-roadmap-form .text-field:focus {
+    padding: 0 16px;
+    border: 2px solid var(--primary);
+    box-shadow: none;
+  }
+  .new-roadmap-form .btn-primary {
+    height: 52px;
+    font-size: 16px;
+  }
+  .new-page .gate-panel {
+    margin: 0;
+    border-radius: var(--r-card);
+    box-shadow: none;
+  }
+
+  /* ---------- before signing in ---------- */
+  .welcome {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+    overflow: hidden;
+    text-align: center;
+  }
+  /* three topics, held like a hand of cards */
+  .welcome-cards {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    min-height: 220px;
+  }
+  .welcome-card {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 124px;
+    height: 168px;
+    padding: 14px;
+    border-radius: 18px;
+    background: var(--hue);
+    color: var(--hue-ink);
+    text-align: left;
+    box-shadow: 0 0 0 4px var(--canvas);
+  }
+  .welcome-card:nth-child(1) {
+    transform: translate(-104px, 14px) rotate(-9deg);
+  }
+  .welcome-card:nth-child(2) {
+    transform: translate(104px, 14px) rotate(9deg);
+    padding-left: 30px; /* the middle card covers its edge */
+  }
+  .welcome-card:nth-child(2) .welcome-count {
+    align-self: flex-end;
+  }
+  .welcome-card:nth-child(3) {
+    transform: translateY(-10px);
+  }
+  .welcome-topic {
+    font: 700 18px/22px var(--font-title);
+  }
+  .welcome-topic::first-letter {
+    text-transform: uppercase;
+  }
+  .welcome-count {
+    margin-top: auto;
+    font-weight: 600;
+  }
+  .welcome-text {
+    display: grid;
+    gap: 12px;
+  }
+  .welcome-text h1 {
+    font: 700 28px/34px var(--font-title);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .welcome-text p {
+    font: 400 16px/24px var(--font-body);
+    color: var(--on-surface-variant);
+    text-wrap: balance;
+  }
+  .welcome-ways {
+    display: grid;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .welcome-ways .btn-primary,
+  .welcome-ways .btn-outlined {
+    height: 52px;
+    font-size: 16px;
+  }
+
+  .auth-page {
+    place-items: start stretch;
+    padding: calc(8px + env(safe-area-inset-top)) 20px 24px;
+    background: var(--surface);
+  }
+  .auth-card {
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .auth-brand {
+    display: none;
+  }
+  .auth-card .auth-back {
+    display: inline-grid;
+    margin-left: -8px;
+  }
+  .auth-title {
+    font: 700 28px/34px var(--font-title);
+    letter-spacing: -0.02em;
+  }
+  .auth-sub {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .auth-tab {
+    height: 44px;
+  }
+  .o-field input {
+    border-radius: var(--r-md);
+  }
+  .auth-card form .btn-primary {
+    height: 52px;
+    font-size: 16px;
+  }
+
+  /* ---------- one roadmap and one module ---------- */
+  .roadmap-header-row {
+    margin: -8px -8px 8px;
+  }
+  .roadmap-header-row .roadmap-back {
+    width: 40px;
+    margin: 0;
+    padding: 0;
+    color: var(--on-surface-variant);
+  }
+  .roadmap-back svg {
+    flex-shrink: 0;
+  }
+  .roadmap-back .action-text {
+    display: none;
+  }
+  .roadmap-head-cta .btn-primary {
+    height: 48px;
+    font-size: 16px;
+  }
+  .course-bar {
+    min-height: 56px;
+  }
+  .sidebar.course-side:not(.at-roadmap) {
+    padding-top: env(safe-area-inset-top);
+    border-bottom-color: var(--surface-variant);
+  }
+  .shell-body:has(.course-side:not(.at-roadmap)) .main-canvas {
+    padding-top: 16px;
+  }
+  .module-hero {
+    padding: 24px 20px;
+    border-radius: 24px;
+  }
+  .module-hero h1 {
+    font-weight: 700;
+  }
+
+  /* ---------- the daily review before it starts ---------- */
+  .review-page {
+    position: relative;
+    z-index: 0; /* the cards behind the first one stay above the page */
+  }
+  .review-start {
+    position: relative;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 8px;
+    min-height: 320px;
+    margin-bottom: 14px;
+    padding: 32px 24px 24px;
+    border-radius: 24px;
+    background: var(--surface);
+    text-align: center;
+  }
+  .review-start::before,
+  .review-start::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    height: 40px;
+    border-radius: 0 0 24px 24px;
+  }
+  .review-start::before {
+    left: 12px;
+    right: 12px;
+    bottom: -7px;
+    background: #dfe7f3;
+  }
+  .review-start::after {
+    left: 26px;
+    right: 26px;
+    bottom: -14px;
+    z-index: -2;
+    background: #cfdaea;
+  }
+  .review-start h2 {
+    font: 700 28px/34px var(--font-title);
+    letter-spacing: -0.02em;
+  }
+  .review-start p {
+    max-width: 30ch;
+    font: 400 16px/24px var(--font-body);
+    color: var(--on-surface-variant);
+  }
+  .review-start .btn-primary {
+    width: 100%;
+    height: 52px;
+    margin-top: 24px;
+    font-size: 16px;
+  }
+
+  /* ---------- questions over the whole screen ---------- */
+  .study {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    background: var(--canvas);
+    outline: none;
+    animation: fade-in 0.15s var(--ease);
+  }
+  .study.pass {
+    background: var(--success-container);
+  }
+  .study-bar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: env(safe-area-inset-top) 16px 0 8px;
+  }
+  .study .quiz-progress {
+    flex: 1;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 12px;
+    white-space: nowrap;
+  }
+  .study .progress-bar {
+    flex: 1;
+    height: 8px;
+    background: #d6deea;
+  }
+
+  .study-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 16px 16px;
+    animation: next-card 0.25s var(--ease);
+  }
+  @keyframes next-card {
+    from {
+      transform: translateX(32px);
+      opacity: 0;
+    }
+  }
+
+  /* the question is the card, the answers lie under it */
+  .study .quiz-legend {
+    box-sizing: border-box;
+    align-content: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 176px;
+    padding: 20px;
+    border-radius: 24px;
+    background: var(--surface);
+    text-align: center;
+  }
+  .study .quiz-q-text {
+    font: 600 20px/28px var(--font-title);
+  }
+  .study .quiz-opt {
+    min-height: 56px;
+    padding: 14px 16px;
+    border: 2px solid transparent;
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    transition: transform 0.12s var(--ease), background-color 0.15s var(--ease);
+  }
+  .study .quiz-opt:active:not(:has(input:disabled)) {
+    transform: scale(0.98);
+  }
+  .study .quiz-radio {
+    display: none;
+  }
+  .study .quiz-opt.picked {
+    border-color: var(--primary);
+    background: var(--primary-container);
+  }
+  .study .quiz-opt.correct {
+    border-color: var(--success);
+    background: var(--success-container);
+  }
+  .study .quiz-opt.wrong {
+    border-color: var(--error);
+    background: var(--error-container);
+  }
+
+  .study .quiz-foot {
+    flex-shrink: 0;
+    justify-items: stretch;
+    max-height: 60%;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .study .quiz-foot.good {
+    background: var(--success-container);
+    color: var(--on-success-container);
+  }
+  .study .quiz-foot.bad {
+    background: var(--error-container);
+    color: var(--on-error-container);
+  }
+  .study .quiz-foot.good,
+  .study .quiz-foot.bad {
+    border-radius: 24px 24px 0 0;
+    padding-top: 20px;
+  }
+  .study .quiz-why {
+    overflow-y: auto;
+    color: inherit;
+  }
+  .study .quiz-why strong {
+    display: block;
+    margin-bottom: 4px;
+    font: 700 20px/28px var(--font-title);
+  }
+  .study .quiz-foot .btn-primary,
+  .study .quiz-result .btn-primary,
+  .study .quiz-result .btn-outlined {
+    width: 100%;
+    height: 52px;
+    font-size: 16px;
+  }
+  .study .quiz-foot.good .btn-primary,
+  .study.pass .btn-primary {
+    background: var(--success);
+  }
+
+  /* ---------- the result ---------- */
+  .study .quiz-result {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 0;
+    background: none;
+    color: var(--on-surface);
+  }
+  .study.pass .quiz-result {
+    color: var(--on-success-container);
+  }
+  .study .quiz-marks {
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .study .quiz-mark {
+    width: 26px;
+    height: 36px;
+    border-radius: 6px;
+  }
+  .study .quiz-score {
+    font: 700 28px/34px var(--font-title);
+    letter-spacing: -0.02em;
+  }
+  .study .review-read {
+    gap: 0;
+    margin-top: 12px;
+    border-radius: var(--r-card);
+    background: var(--surface);
+  }
+  .study .review-read li {
+    padding: 14px 16px;
+  }
+  .study .review-read li + li {
+    border-top: 1px solid var(--surface-variant);
+  }
+  .study .review-read a {
+    font-size: 16px;
+    line-height: 24px;
+    text-decoration: none;
+  }
+  .study .review-read span {
+    color: var(--on-surface-variant);
+  }
+  /* what comes next stays under the thumb */
+  .study .review-actions,
+  .study .quiz-result > .btn-primary {
+    flex-shrink: 0;
+    margin-top: auto;
+  }
+  .study .review-actions {
+    position: sticky;
+    bottom: calc(-16px - env(safe-area-inset-bottom));
+    flex-direction: column;
+    margin-bottom: calc(-16px - env(safe-area-inset-bottom));
+    padding: 16px 0 calc(16px + env(safe-area-inset-bottom));
+    background: var(--canvas);
+  }
+  .study.pass .review-actions {
+    background: var(--success-container);
+  }
+}

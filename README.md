@@ -30,7 +30,7 @@ FOKUS turns any topic into a learning roadmap of 5 to 12 modules and takes you t
 | | |
 |---|---|
 | ![Dashboard](docs/screenshots/1-dashboard.png) **Dashboard.** The continue-learning card picks the started roadmap and its next module, **Resume** opens it, the create box turns a topic into a roadmap with **New roadmap**, and the cards below show each roadmap's progress and next module. | ![Roadmap](docs/screenshots/2-roadmap.png) **Roadmap.** One row per module on a progress rail. **Done** and **Up next** chips sit in the header, the open module lists its videos and its check, and **Continue with module N** jumps to the next one. |
-| ![Module](docs/screenshots/3-module.png) **Module.** A three-step page. **Watch** embeds the verified videos, **Read** shows the guide and its worked example, and **Check** asks a few questions, and passing them marks the module done. | |
+| ![Module](docs/screenshots/3-module.png) **Module.** A three-step page. **Watch** embeds the verified videos, **Read** shows the guide and its worked example, and **Check** asks a few questions, and passing them marks the module done. | ![Phone](docs/screenshots/4-phone.png) **Phone.** Tabs at the bottom lead to Home, Review, New and Roadmaps. Questions take the whole screen and give the reason after each answer. |
 
 ## How it works
 

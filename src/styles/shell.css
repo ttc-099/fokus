@@ -1,5 +1,5 @@
-/* shell surface: the app bar, the navigation drawer, the phone sheet,
-   the canvas and the offline notice. material 3 in the google theme */
+/* shell surface on a wide screen: the app bar, the navigation drawer, the canvas
+   and the offline notice. material 3 in the google theme. phone.css has the tabs */
 
 /* ---------- app bar ---------- */
 .topbar {
@@ -56,11 +56,6 @@
 
 .topbar-avatar {
   margin-left: auto;
-}
-
-/* .icon-btn comes later in the cascade, so the bar carries the selector */
-.topbar .menu-btn {
-  display: none;
 }
 
 /* ---------- shell and canvas ---------- */
@@ -315,46 +310,6 @@
   }
 }
 
-/* ---------- phone sheet: the drawer as a modal bottom sheet ---------- */
-.sheet-wrap {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-}
-
-.sheet-backdrop {
-  position: absolute;
-  inset: 0;
-  background: var(--scrim);
-  animation: fade-in 0.2s var(--ease);
-}
-
-.sheet {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  max-height: calc(100vh - var(--bar-h) - 24px);
-  max-height: calc(100dvh - var(--bar-h) - 24px);
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  padding: 8px 8px 24px;
-  background: var(--surface-low);
-  border-radius: var(--r-xl) var(--r-xl) 0 0;
-  box-shadow: var(--e2);
-  animation: sheet-up 0.25s var(--ease);
-}
-
-@keyframes sheet-up {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: none;
-  }
-}
-
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -362,35 +317,6 @@
   to {
     opacity: 1;
   }
-}
-
-.sheet-handle {
-  width: 32px;
-  height: 4px;
-  margin: 0 auto 4px;
-  border-radius: var(--r-full);
-  background: var(--outline);
-  flex-shrink: 0;
-}
-
-.sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 0 0 12px;
-  margin-bottom: 12px;
-}
-
-.sheet-body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 0 4px 8px;
-}
-
-.sheet .sidebar-footer {
-  margin-top: 12px;
-  padding: 12px 8px 0 16px;
 }
 
 /* ---------- a question before something is deleted ---------- */
@@ -463,28 +389,4 @@
 .offline-close {
   width: 44px;
   height: 44px;
-}
-
-/* ---------- phones: no drawer, the menu button and the sheet instead ---------- */
-@media (max-width: 860px) {
-  .topbar .brand {
-    min-height: 40px;
-  }
-
-  .topbar .menu-btn {
-    display: inline-grid;
-    margin-left: -8px;
-  }
-
-  .sidebar {
-    display: none;
-  }
-
-  .shell-body {
-    flex-direction: column;
-  }
-
-  .main-canvas {
-    padding: 20px 16px 40px;
-  }
 }

@@ -10,11 +10,13 @@ import { dayFirst } from "../services/format";
 import { IconBack, IconBookmark, IconCheck, IconChevron, IconTrash } from "../components/icons";
 import { roadmapsChanged } from "../services/events";
 import { usePageTitle } from "../services/pageTitle";
+import { usePhone } from "../services/screen";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { PageLoadError } from "../components/LoadError";
 
 const RoadmapView = () => {
   const { user } = useAuth();
+  const phone = usePhone();
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -119,7 +121,9 @@ const RoadmapView = () => {
     <div className="roadmap-page">
       <div className="roadmap-header">
         <div className="roadmap-header-row">
-          <Link to="/" className="btn-ghost roadmap-back"><IconBack size={17} /> My roadmaps</Link>
+          <Link to={phone ? "/roadmaps" : "/"} className="btn-ghost roadmap-back" aria-label="My roadmaps">
+            <IconBack size={phone ? 24 : 17} /><span className="action-text">My roadmaps</span>
+          </Link>
           <span className="roadmap-actions">
             <button type="button" className={`btn-ghost action-icon ${offlineCopy ? "is-saved" : ""}`}
                     onClick={offlineCopy ? removeOffline : saveOffline}

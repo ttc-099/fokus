@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""restart the isolated test server on 8799 with fresh in-memory counters.
+"""restart the isolated test server (8799, or FOKUS_TEST_PORT) with fresh in-memory counters.
 
 the auth rate limit lives in the server process, so a long session of test runs
 trips the fixed-address rate limit test with a stale count. this stops the server
 by its working directory (never by name) and starts a new one from the same
-.instance directory, so the database copy and the dist copy survive.
+.instance folder, so the database copy and the dist copy survive.
 
     python3 e2e/restart-server.py
 """
@@ -14,7 +14,7 @@ import subprocess
 import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-INSTANCE = os.path.join(ROOT, ".instance")
+INSTANCE = os.path.join(ROOT, ".instance", os.environ.get("FOKUS_TEST_PORT", "8799"))
 LOG = os.path.join(ROOT, "..", "e2e-instance.log")
 
 

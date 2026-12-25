@@ -7,8 +7,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const inst = join(root, "e2e", ".instance");
 const port = Number(process.env.FOKUS_TEST_PORT || 8799);
+// a folder for each port, so two parts of the suite can run side by side
+const inst = join(root, "e2e", ".instance", String(port));
 
 function groqKey() {
   if (process.env.GROQ_API_KEY) return process.env.GROQ_API_KEY;

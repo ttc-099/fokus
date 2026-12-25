@@ -1,6 +1,6 @@
 # FOKUS end-to-end tests
 
-Playwright drives the real backend with a copy of the built frontend and an empty database, so nothing here touches a live instance. Each run copies `server.py` and `dist/` into `e2e/.instance/`, patches the port and starts a second server on 127.0.0.1:8799.
+Playwright drives the real backend with a copy of the built frontend and an empty database, so nothing here touches a live instance. Each run copies `server.py` and `dist/` into a folder for its port in `e2e/.instance/`, patches the port and starts a second server on 127.0.0.1:8799.
 
 ## Run
 
@@ -11,7 +11,7 @@ npx playwright test                 # api, desktop ui, mobile, about a minute, n
 GENERATION=1 npx playwright test    # adds the real generation flows, spends Groq calls
 ```
 
-Set `FOKUS_TEST_PORT` to move the instance port and `FOKUS_TEST_ADMIN` to change the admin username (default `demoiro`). The instance gets its own settings file with that name in it, so the admin tests run on any machine and never read the live settings. The generation tests take the model key from `GROQ_API_KEY`, or from `/opt/data/.env` on the gateway.
+Set `FOKUS_TEST_PORT` to move the instance port and `FOKUS_TEST_ADMIN` to change the admin username (default `demoiro`). Each port has its own server folder, so parts of the suite can run side by side with a different `FOKUS_TEST_PORT` for each one. The instance gets its own settings file with that name in it, so the admin tests run on any machine and never read the live settings. The generation tests take the model key from `GROQ_API_KEY`, or from `/opt/data/.env` on the gateway.
 
 GitHub Actions runs the backend tests in `tests/`, lint, the build and the default suite on every push to `main` and on every pull request.
 
@@ -25,6 +25,6 @@ GitHub Actions runs the backend tests in `tests/`, lint, the build and the defau
 - `ui.review` a full review from the dashboard to the last answer, a wrong answer leading back to its guide, answers the server did not save, a second sitting, and nothing to review.
 - `ui.recovery` the delete dialog, Retry after a failed load, a saved copy without a connection, an ended session, sign out clearing the device, page titles.
 - `ui.generation` (opt in) one learner journey, dashboard to roadmap to module, guide and worked example render, quiz answered from the stored keys, pass, complete and continue, Done and Up next chips back on the roadmap.
-- `mobile` 390 px, no horizontal overflow on landing, login, dashboard, roadmap and module pages, the bar inside a module, every question on the screen with its explanation.
+- `mobile` 390 px width, no horizontal overflow on any page, every tab, the bar inside a module, closing a daily review with the back button, every question on screen with its explanation, and how to continue after leaving a passed check.
 
 Roadmaps that need no model are inserted straight into the instance database by the tests, which is why `node:sqlite` appears in the fixtures.

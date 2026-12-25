@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, type Roadmap, type SourceLink } from "../services/api";
 import { offline } from "../services/offline";
+import { useOpened } from "../services/opened";
 import { usePageTitle } from "../services/pageTitle";
 import { LoadError, PageLoadError } from "../components/LoadError";
 import { reveal } from "../services/scroll";
@@ -55,7 +56,7 @@ const ModuleView = () => {
   usePageTitle(openTitle && `Module ${index + 1}, ${openTitle}`);
 
   // the check of this module: opened, passed on this visit, and its own fetch
-  const [quizOpen, setQuizOpen] = useState(false);
+  const { isOpen: quizOpen, open: openQuiz, close: closeQuiz } = useOpened("check");
   const [justPassed, setJustPassed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [practice, setPractice] = useState(false); // the module was done before this check
@@ -93,7 +94,7 @@ const ModuleView = () => {
   useEffect(() => { load(Number(id) !== roadmap?.id); }, [id, indexParam]);
 
   // every module opens with a clean check
-  useEffect(() => { setQuizOpen(false); setJustPassed(false); setQuizError(""); setDetailError(""); setResError(""); }, [indexParam]);
+  useEffect(() => { setJustPassed(false); setQuizError(""); setDetailError(""); setResError(""); }, [indexParam]);
 
   // the guide and the videos load side by side, so an answer can predate the other one's.
   // whatever is already on the page for a module stays when the newer copy lacks it
@@ -229,14 +230,14 @@ const ModuleView = () => {
     setQuizError("");
     setPractice(m.done);
     if (hasQuiz) {
-      setQuizOpen(true);
+      openQuiz();
       return;
     }
     setQuizLoading(true);
     try {
       setRoadmap(await api.moduleQuiz(roadmap.id, index));
       refreshSidebar();
-      setQuizOpen(true);
+      openQuiz();
     } catch {
       setQuizError("The check could not load right now. Try again, or mark the module as done yourself.");
     } finally {
@@ -381,7 +382,7 @@ const ModuleView = () => {
         ) : quizLoading ? (
           <p className="content-loading" role="status"><span className="spinner" aria-hidden="true" /> Writing your questions...</p>
         ) : hasQuiz && quizOpen ? (
-          <Quiz key={index} quiz={quiz} passMark={passMark}
+          <Quiz key={index} quiz={quiz} passMark={passMark} onClose={closeQuiz}
                 onPass={() => { setJustPassed(true); if (!cannotSave) markDone(); }}>
             {m.done ? (
               <>
@@ -389,7 +390,7 @@ const ModuleView = () => {
                   {doneCount === total ? "That was the last one. Every module in this roadmap is done." : "This module is done."}
                   {!practice && " Its questions come back tomorrow in your daily review."}
                 </p>
-                <Link to={onward} className="btn-primary">{onwardLabel}</Link>
+                <Link to={onward} replace className="btn-primary">{onwardLabel}</Link>
               </>
             ) : cannotSave ? (
               <p>Saving progress needs a connection, so this module is not marked as done yet.</p>
@@ -422,7 +423,7 @@ const ModuleView = () => {
       {/* a pass carries its own way forward, so this is for coming back to a finished module,
           and for a check that would not load: that must never trap the learner */}
       <div className="module-actions">
-        {m.done && !justPassed && (
+        {m.done && !(justPassed && quizOpen) && (
           <>
             <Link to={onward} className="btn-primary">{onwardLabel}</Link>
             <button type="button" className="btn-ghost small-undo" onClick={toggle}>Mark as not done</button>
