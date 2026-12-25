@@ -1,8 +1,12 @@
 # FOKUS technical report
 
+> Version 2, 24 December 2026. The first version of December 2026 described the application as shipped. This version adds the multimodal slide search prototype, the references behind it and its tests, and updates the limits and the repository map.
+
 ## Summary
 
 FOKUS is a web application that turns a topic into a learning roadmap with study guides, worked examples, videos and comprehension checks. A learner types a topic and the server checks that it is real. A small open weight language model then writes between five and twelve modules grounded in Wikipedia research [3], and each module gets a guide, a worked example and a quiz the first time it is opened. The whole backend is the Python standard library and one SQLite file. The frontend is a React single page application that also installs as an Android app. The report reviews the related work, describes the architecture and every engineering decision behind it, shows the interface, explains how the system was tested, and states where it stops.
+
+A companion package in `multimodal_rag/` prototypes the step the first version named as next, retrieval over course material. It reads every slide of a lecture PDF as text and as a picture, embeds both with MiniLM and CLIP [17], [16], stores them in ChromaDB and fuses the two rankings. On a 20-question benchmark over a 10-slide sample deck the fused search ranks the right slide first for 18 questions, against 16 for the picture channel alone and 10 for the text channel alone. It is a command line prototype and is not yet part of the app.
 
 ## Problem and scope
 
@@ -20,6 +24,8 @@ The learning design follows three results from instructional research. Worked ex
 
 On the engineering side, the authentication follows the OWASP session management guidance [13] with an opaque token in an HttpOnly cookie and scrypt as the key derivation function [7]. The interface follows the Web Content Accessibility Guidelines at level 2.2 [8], with focus visibility, target sizes and reduced motion. The tests follow the practice of end to end browser automation against an isolated instance [12].
 
+Retrieval over slides needs a text encoder and an image encoder that each produce comparable vectors. Reimers and Gurevych showed that a siamese BERT network yields sentence embeddings whose cosine similarity tracks semantic similarity, which is the idea behind the MiniLM text channel [17]. Radford and colleagues trained CLIP on hundreds of millions of image and text pairs so that a caption and its picture land close together, which lets a question be compared directly with a rendered diagram [16]. Combining two ranked lists is a problem of its own, because the two channels share no score scale. Cormack and colleagues found that reciprocal rank fusion, a plain sum of reciprocal ranks, beats individual rank learning methods [18], and the prototype uses it as the baseline before a score level fusion.
+
 :::wide
 | Line of work | Finding that shaped FOKUS | Where it appears |
 |---|---|---|
@@ -29,6 +35,7 @@ On the engineering side, the authentication follows the OWASP session management
 | Worked examples [15], objectives [9], self regulation [10] | Example per guide, question kinds, visible progress | Module page and dashboard |
 | Session management [13], key derivation [7] | Opaque cookie tokens, scrypt | Accounts |
 | Accessibility [8], end to end testing [12] | Focus rings and targets, isolated instance | Frontend and Playwright suite |
+| Sentence embeddings [17], CLIP [16], rank fusion [18] | Two channels with no shared score scale, fused by rank or by floored z-scores | Multimodal slide search prototype |
 :::
 
 ## System architecture
@@ -126,6 +133,35 @@ The frontend stores guides and quizzes in `localStorage` as they are generated. 
 
 Videos come from a scrape of the YouTube results page with a browser user agent, which needs no API key. The HTML is split on the literal `videoRenderer":{` marker and the fields are read from each chunk, because a lazy regular expression over the whole page matched nothing. Every candidate is then verified through the oEmbed endpoint, and a video that cannot be embedded or has been removed fails that check and is dropped. Three verified videos are stored per module. Course links are deterministic search deep links on Coursera, Udemy, Khan Academy, freeCodeCamp and YouTube, never invented course slugs. The approach follows one rule, only scraped and verified content is shown, because an invented identifier renders as a broken embed.
 
+## Multimodal slide search
+
+The limits section of the first version named retrieval over course material as the next step, and `multimodal_rag/` is a prototype of it. Lecture decks are half diagrams, and text extraction returns nothing for a diagram, so a text only retriever is blind to the slides a learner most often asks about. The prototype reads every page two ways and lets the two rankings vote.
+
+Ingestion runs pypdf and pypdfium2 over the same file. The selectable text is cleaned and cut into overlapping chunks of about 450 characters with an 80 character overlap, so a sentence cut at a boundary still appears whole in a neighbour. Every page is also rendered to a PNG at 150 dpi, so a page with zero characters still has a picture.
+
+Two encoders from Hugging Face run on PyTorch on the CPU. `all-MiniLM-L6-v2` maps each chunk to a 384 dimension vector [17], and `openai/clip-vit-base-patch32` maps every page picture and the question itself into one shared 512 dimension space [16]. Both are L2 normalised, so cosine similarity is a dot product. ChromaDB keeps two persistent collections with cosine distance, `slide_text_chunks` and `slide_images`, and a page split into several chunks keeps only its best chunk when queried.
+
+Each channel returns its ten best pages and four modes were compared. The text mode and the vision mode use one channel each. The RRF mode fuses the two rankings with k 60 [18]. The z-score mode first drops hits below an absolute similarity floor, 0.40 for text and 0.20 for vision, then rescales each channel by its own mean and spread, divides by the square root of n minus 1 so a channel of five hits and a channel of ten hits have the same range, keeps the positive part, and scores a page as the larger of its two channel values plus a quarter of the smaller, so a page both channels found wins.
+
+:::wide
+![Slide 10 of the generated sample deck. It has no selectable text, so the text channel cannot read it, and the vision channel ranks it first for both questions about it.](figures/multimodal-rag-slide.png){w=150}
+:::
+
+The answer step cites every hit as `[Slide p.N]`. With a `GROQ_API_KEY` a model writes a short answer from the excerpts only, without a key the excerpts are returned as they are, and a top score under a threshold is refused before any model call, the same rule the guide pipeline follows.
+
+The benchmark is 20 questions over a generated 10-slide deck, five slides with selectable text and five raster-only diagrams, with every question labelled by its slide. Recall@1 is the share of questions whose right slide is ranked first, Recall@3 the share with the right slide in the top three, and MRR the mean of one over the rank of the right slide, counting zero outside the top three. The numbers come from a CPU-only run on the committed deck and are saved in the package.
+
+:::wide
+| Mode | Recall@1 | Recall@3 | MRR | Text slides Recall@1 | Diagram slides Recall@1 |
+|---|---|---|---|---|---|
+| Text only, MiniLM | 0.500 | 0.500 | 0.500 | 1.000 | 0.000 |
+| Vision only, CLIP | 0.800 | 0.900 | 0.842 | 0.600 | 1.000 |
+| Hybrid, RRF | 0.650 | 1.000 | 0.825 | 0.900 | 0.400 |
+| Hybrid, z-score with floors | 0.900 | 0.900 | 0.900 | 0.800 | 1.000 |
+:::
+
+The numbers show the gap the package exists to close and the trap inside the obvious fix. Text alone is perfect on text slides and blind on diagrams. CLIP alone is the strongest single channel, it finds every diagram at rank 1 and misses the text slides whose wording is abstract. Rank fusion keeps every right slide in the top three but loses at rank 1, because for a diagram question the text channel confidently ranks an unrelated text slide first and rank fusion believes it. The z-score fusion only wins after the text floor was raised from 0.25 to 0.40 cosine. A z-score says how far a hit stands out inside its own channel, so a weak text hit among weaker ones looked like a confident match, and all-MiniLM gives unrelated text up to about 0.35. The floor was chosen on the same 20 questions, which the package README states, so the hybrid figure is a demonstration of the method and not a general result. Text, vision and RRF reproduced another machine's run to three decimals.
+
 ## Interface
 
 The interface is seven pages served by one router. The dashboard lists roadmaps as cards with a coloured banner, a progress chip and the next module. The roadmap page shows the module track with a pill per module and a course outline. The module page has a hero in the module colour, three section cards for the video, the guide and the quiz, and a previous and next pair at the bottom. Settings and the admin overview complete the set.
@@ -178,6 +214,8 @@ Expectations are computed from the data at run time, never typed in from memory.
 
 The suite found four real defects. A module came back with no sources when Wikipedia search missed. The detail action regenerated the guide on every call. A phone layout overflowed by up to 35 pixels on a wide table. A sign out followed by an immediate navigation could race the session clear. Each was fixed and now has a check.
 
+The multimodal package carries its own tests. Eleven unit tests run on a toy keyword encoder, so they need neither torch nor the model weights nor a network, and they cover the chunker, both fusions, the refusal gate and a replay of the real scores from the Docker diagram question, which the text floor must rank second. A GitHub Actions workflow runs ruff and pytest on every pull request that touches the folder.
+
 ## Security and privacy
 
 The session cookie is HttpOnly [13] and every password is scrypt hashed with a per user salt. All SQL is parameterised. Model output is rendered as text nodes by React, never as HTML, so a guide cannot inject markup. The model sees nothing except the topic, public Wikipedia extracts and the titles of videos a learner watched, and no personal data leaves the server. The model key and the admin list are read from a file outside the served tree, and the served directory is a build output rather than a checkout.
@@ -190,7 +228,7 @@ The model is small and its output varies. Guides are grounded in at most three W
 
 ## Known limitations and next steps
 
-Rate limits live in memory and reset on restart. A roadmap cannot be edited after generation, and a module cannot be reordered. The Android build is a Capacitor wrapper around the same web code, so it depends on the server and only caches visited modules. The next pieces of work follow from the limits. A claim check against the retrieved extracts, in the style of chain of verification [5], would catch a confident error inside a guide. A retrieval step over course material would let a learner bring their own notes. A spaced repetition schedule would reuse the quizzes that already exist.
+Rate limits live in memory and reset on restart. A roadmap cannot be edited after generation, and a module cannot be reordered. The Android build is a Capacitor wrapper around the same web code, so it depends on the server and only caches visited modules. The multimodal slide search is a command line prototype on a 10-slide sample deck, and its similarity floor was chosen on the same questions it is scored on. The next pieces of work follow from the limits. A claim check against the retrieved extracts, in the style of chain of verification [5], would catch a confident error inside a guide. Wiring the slide search into the module page, a deck of real lecture slides and a floor chosen on a held-out set would turn it from a prototype into a feature. A spaced repetition schedule would reuse the quizzes that already exist.
 
 ## References
 
@@ -209,6 +247,9 @@ Rate limits live in memory and reset on restart. A roadmap cannot be edited afte
 13. OWASP Foundation (2024). Session Management Cheat Sheet. OWASP Cheat Sheet Series. https://cheatsheetseries.owasp.org.
 14. Bloom, B. S. (1984). The 2 sigma problem. The search for methods of group instruction as effective as one-to-one tutoring. Educational Researcher, 13(6), 4–16.
 15. Sweller, J., Cooper, G. A. (1985). The use of worked examples as a substitute for problem solving in learning algebra. Cognition and Instruction, 2(1), 59–89.
+16. Radford, A., Kim, J. W., Hallacy, C., Ramesh, A., Goh, G., Agarwal, S., Sastry, G., Askell, A., Mishkin, P., Clark, J., Krueger, G., Sutskever, I. (2021). Learning transferable visual models from natural language supervision. Proceedings of the 38th International Conference on Machine Learning, PMLR 139, 8748–8763.
+17. Reimers, N., Gurevych, I. (2019). Sentence-BERT. Sentence embeddings using Siamese BERT-networks. Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing and the 9th International Joint Conference on Natural Language Processing, 3982–3992.
+18. Cormack, G. V., Clarke, C. L. A., Buettcher, S. (2009). Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval, 758–759.
 
 ## Repository map
 
@@ -218,4 +259,5 @@ Rate limits live in memory and reset on restart. A roadmap cannot be edited afte
 | `src/` | React pages, components, services and stylesheets |
 | `e2e/` | Playwright suite, the isolated instance runner and the screenshot audit |
 | `docs/` | Screenshots, figures and this report |
+| `multimodal_rag/` | The multimodal slide search prototype, with its tests, sample deck and README |
 | `PRODUCT.md`, `DESIGN.md`, `ARCHITECTURE.md` | Product scope, design system and the short architecture note |
