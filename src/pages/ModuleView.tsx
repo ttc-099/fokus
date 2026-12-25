@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, type Roadmap, type SourceLink } from "../services/api";
-import { offline } from "../services/offline";
+import { hasGuide, offline } from "../services/offline";
 import { useOpened } from "../services/opened";
 import { usePageTitle } from "../services/pageTitle";
 import { LoadError, PageLoadError } from "../components/LoadError";
@@ -157,8 +157,7 @@ const ModuleView = () => {
     const alive = () => !cancelled;
     // modules from the bullet/section era lack the prose format (v2), and a few were
     // stored empty: regenerate those; original free-form texts stay untouched
-    const hasProse = (!!m.detail?.v && !!m.detail.content) || !!m.fullContent;
-    if (!hasProse) fetchDetail(roadmap, index, alive);
+    if (!hasGuide(m)) fetchDetail(roadmap, index, alive);
     // a search that found nothing is worth another try on the next visit
     if (!m.resources?.videos.length) fetchResources(roadmap, index, alive);
     return () => { cancelled = true; };

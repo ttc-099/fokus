@@ -3,7 +3,7 @@
 // the backend sets an HttpOnly session cookie, so no tokens in js
 
 import { createContext, useContext } from "react";
-import { forgetAccount } from "./offline";
+import { forgetAccount, offline } from "./offline";
 import { withNext } from "./next";
 
 export interface VideoResource {
@@ -196,6 +196,7 @@ export interface User {
   username: string;
   createdAt: number;
   isAdmin?: boolean;
+  hasRecovery?: boolean; // false for accounts made before there were recovery codes
 }
 
 export interface Activity {
@@ -271,7 +272,13 @@ async function request<T>(method: string, path: string, body?: object): Promise<
 // people type topics in lower case. a first word with a capital in it (iPhone, SQL) is left alone
 const named = <T extends { topic: string }>(r: T): T =>
   /^[a-z]+\b/.test(r.topic) ? { ...r, topic: r.topic[0].toUpperCase() + r.topic.slice(1) } : r;
-const oneRoadmap = (method: string, path: string, body?: object) => request<Roadmap>(method, path, body).then(named);
+const oneRoadmap = (method: string, path: string, body?: object) => request<Roadmap>(method, path, body).then(named).then((r) => {
+  offline.refresh(r); // a copy on this device is never older than what was last seen
+  return r;
+});
+
+// a recovery code is only ever in the answer to the request that made it
+interface WithCode { username: string; recoveryCode: string }
 
 // minutes ahead of utc
 const clockOffset = () => -new Date().getTimezoneOffset();
@@ -282,7 +289,10 @@ export const api = {
   login: (username: string, password: string) =>
     request<{ username: string }>("POST", "/auth/login", { username, password }),
   register: (username: string, password: string) =>
-    request<{ username: string }>("POST", "/auth/register", { username, password }),
+    request<WithCode>("POST", "/auth/register", { username, password }),
+  resetPassword: (username: string, code: string, password: string) =>
+    request<WithCode>("POST", "/auth/reset", { username, code, password }),
+  newRecoveryCode: (password: string) => request<{ recoveryCode: string }>("POST", "/recovery-code", { password }),
   logout: () => request<{ ok: boolean }>("POST", "/auth/logout"),
 
   // roadmaps

@@ -194,6 +194,21 @@
   color: var(--on-surface-variant);
 }
 
+/* what of this roadmap is on the device */
+.offline-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin-bottom: 12px;
+  font: 400 14px/20px var(--font-body);
+  color: var(--on-surface-variant);
+}
+.offline-line .spinner {
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
 /* an offline copy stands in for the live roadmap */
 .roadmap-page .offline-banner,
 .module-page .offline-banner {

@@ -534,6 +534,9 @@
     display: inline-grid;
     margin-left: -8px;
   }
+  .auth-last {
+    padding-top: 40px; /* no arrow leads back from here */
+  }
   .auth-title {
     font: 700 28px/34px var(--font-title);
     letter-spacing: -0.02em;

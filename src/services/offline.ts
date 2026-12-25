@@ -1,9 +1,9 @@
 // src/services/offline.ts
-// per-roadmap offline copies: a saved roadmap (with whatever guides, videos
-// and quizzes were generated) is kept in localStorage so it opens without
-// a connection. videos and new quizzes still need the internet.
+// per-roadmap offline copies: a saved roadmap, with all its guides, is kept in
+// localStorage so it opens without a connection. videos and new checks still
+// need the internet.
 
-import type { Roadmap, User } from "./api";
+import type { Roadmap, RoadmapModule, User } from "./api";
 
 const KEY = "fokus.offline.v1";
 
@@ -13,6 +13,9 @@ export interface SavedRoadmap {
 }
 
 type Store = Record<string, SavedRoadmap>;
+
+// the text a module page shows without asking for a new guide
+export const hasGuide = (m: RoadmapModule) => (!!m.detail?.v && !!m.detail.content) || !!m.fullContent;
 
 const read = (): Store => {
   try {
@@ -41,6 +44,10 @@ export const offline = {
     const store = read();
     store[String(roadmap.id)] = { savedAt: Date.now(), roadmap };
     return write(store);
+  },
+  // a newer version of a roadmap that is already kept here
+  refresh(roadmap: Roadmap) {
+    if (this.has(roadmap.id)) this.save(roadmap);
   },
   remove(id: number): boolean {
     const store = read();

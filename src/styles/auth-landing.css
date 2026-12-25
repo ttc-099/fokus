@@ -218,6 +218,50 @@
   transform: translateY(-50%);
 }
 
+/* ---------- a recovery code: large enough to copy by hand ---------- */
+.auth-title:focus {
+  outline: none;
+}
+
+.recovery {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
+.recovery-code {
+  width: 100%;
+  padding: 20px 12px;
+  border-radius: var(--r-lg);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font: 600 clamp(18px, 5.4vw, 24px)/32px ui-monospace, "SF Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  letter-spacing: 0.02em;
+  text-align: center;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.recovery-said {
+  min-height: 20px;
+  font: 400 14px/20px var(--font-body);
+  color: var(--on-surface-variant);
+}
+
+.recovery-form {
+  display: grid;
+  gap: 16px;
+  max-width: 440px;
+}
+
+.code-input {
+  text-transform: uppercase;
+}
+
+.code-input::placeholder {
+  text-transform: none;
+}
+
 /* ---------- landing: a google for education page on white ---------- */
 .lp {
   min-height: 100vh;

@@ -41,10 +41,7 @@ function App() {
 
   useEffect(() => {
     finishSignOut().then((out) => out ? Promise.reject(new ApiError("signed out", 401)) : api.me())
-      .then((u) => {
-        setUser(u);
-        cachedUser.save(u);
-      })
+      .then(setUser)
       .catch((err) => {
         // only a 401 says nobody is signed in. offline, or behind a server that is down,
         // the last identity stays so the saved roadmaps still open
@@ -56,6 +53,10 @@ function App() {
         }
       });
   }, []);
+
+  // whoever is signed in stays known on this device, so the saved roadmaps open without a
+  // connection from the first visit on
+  useEffect(() => { if (user) cachedUser.save(user); }, [user]);
 
   if (user === undefined) {
     // avoid flashing the login page to someone with a live session

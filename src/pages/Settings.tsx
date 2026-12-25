@@ -11,6 +11,7 @@ import { usePageTitle } from "../services/pageTitle";
 import { roadmapsChanged } from "../services/events";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { LoadError } from "../components/LoadError";
+import RecoverySetting from "../components/RecoverySetting";
 import { IconBack } from "../components/icons";
 import { usePhone } from "../services/screen";
 
@@ -115,6 +116,8 @@ const Settings = () => {
           </div>
         </div>
 
+        <RecoverySetting />
+
         {!isAdmin && (
         <div className="setting-card setting-row">
           <div className="setting-text">
@@ -125,7 +128,7 @@ const Settings = () => {
             <p>
               {roadmaps === null
                 ? "Loading..."
-                : `${roadmaps.length} roadmap${roadmaps.length === 1 ? " is" : "s are"} saved to your account, also after you sign out.`}
+                : `${roadmaps.length} roadmap${roadmaps.length === 1 ? " is" : "s are"} saved to your account. Signing out deletes nothing.`}
               {cleared && " All cleared."}
             </p>
             )}

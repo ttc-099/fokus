@@ -78,6 +78,9 @@ def init_db():
         ucols = {r[1] for r in c.execute("PRAGMA table_info(users)")}
         if "is_admin" not in ucols:
             c.execute("ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0")
+        # migration: the recovery code, null for accounts made before there was one
+        if "recovery_hash" not in ucols:
+            c.execute("ALTER TABLE users ADD COLUMN recovery_hash TEXT")
         # admin accounts come from the FOKUS_ADMIN env var (comma separated)
         for name in ADMIN_USERS:
             c.execute("UPDATE users SET is_admin = 1 WHERE username = ?", (name,))
@@ -120,6 +123,30 @@ def verify_password(password, stored):
         return False
 
 
+# ---- recovery codes: the only way back in without the password. like the password,
+# only a hash is kept, so a code is shown once and never again
+CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # nothing that looks like something else
+
+
+def plain_code(code):
+    # typed with or without the dashes, in any case
+    return re.sub(r"[^A-Z0-9]", "", str(code).upper())
+
+
+def new_recovery_code(c, user_id):
+    # replaces the code before it
+    code = "-".join("".join(secrets.choice(CODE_LETTERS) for _ in range(4)) for _ in range(4))
+    c.execute("UPDATE users SET recovery_hash = ? WHERE id = ?", (hash_password(plain_code(code)), user_id))
+    return code
+
+
+def find_user(c, username):
+    # a phone likes to start with a capital. the exact name goes first, because
+    # older accounts can differ in nothing but their capitals
+    rows = c.execute("SELECT * FROM users WHERE username = ? COLLATE NOCASE", (username,)).fetchall()
+    return next((r for r in rows if r["username"] == username), rows[0] if len(rows) == 1 else None)
+
+
 # ---- sessions: opaque token in an HttpOnly cookie, row per session in sqlite
 def create_session(user_id):
     token = secrets.token_urlsafe(32)
@@ -141,7 +168,7 @@ def session_user(request):
         return None
     with db() as c:
         row = c.execute(
-            "SELECT u.id, u.username, u.created_at, u.is_admin FROM sessions s "
+            "SELECT u.id, u.username, u.created_at, u.is_admin, u.recovery_hash IS NOT NULL AS has_recovery FROM sessions s "
             "JOIN users u ON u.id = s.user_id "
             "WHERE s.token = ? AND s.expires_at > ?", (token, time.time())).fetchone()
     return dict(row) if row else None
@@ -908,10 +935,10 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(400, {"error": "bad json"})
 
         # auth endpoints (no session needed, tighter rate limit)
-        if path in ("/api/auth/register", "/api/auth/login"):
+        if path in ("/api/auth/register", "/api/auth/login", "/api/auth/reset"):
             if not rate_ok(_auth_hits, self.client_ip(), AUTH_WINDOW, AUTH_MAX):
                 return self._json(429, {"error": "There were too many attempts from here. Wait an hour and try again."})
-            return self.handle_auth(path, body)
+            return self.handle_reset(body) if path.endswith("reset") else self.handle_auth(path, body)
 
         # everything below needs a logged-in user
         user = session_user(self)
@@ -920,6 +947,8 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/auth/logout":
             delete_session(self)
             return self._json(200, {"ok": True}, set_cookie=self._clear_cookie())
+        if path == "/api/recovery-code":
+            return self.handle_recovery_code(user, body)
         if path == "/api/validate-topic" and isinstance(body.get("topic"), str):
             # nonsense gate: algorithmic check, no ai cost
             ok, suggestions = topic_check(str(body.get("topic", "")))
@@ -950,7 +979,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(401, {"error": "not signed in"})
             return self._json(200, {"username": user["username"],
                                     "createdAt": user["created_at"],
-                                    "isAdmin": bool(user["is_admin"])})
+                                    "isAdmin": bool(user["is_admin"]),
+                                    "hasRecovery": bool(user["has_recovery"])})
         if path == "/api/roadmaps":
             user = session_user(self)
             if not user:
@@ -1218,19 +1248,42 @@ class Handler(SimpleHTTPRequestHandler):
                                 (username, hash_password(password), time.time(),
                                  1 if username.lower() in ADMIN_USERS else 0))
                 user_id = cur.lastrowid
+                said = {"username": username, "recoveryCode": new_recovery_code(c, user_id)}
             else:
-                # a phone likes to start with a capital. the exact name goes first, because
-                # older accounts can differ in nothing but their capitals
-                rows = c.execute("SELECT id, username, password_hash FROM users "
-                                 "WHERE username = ? COLLATE NOCASE", (username,)).fetchall()
-                row = next((r for r in rows if r["username"] == username),
-                           rows[0] if len(rows) == 1 else None)
+                row = find_user(c, username)
                 if not row or not verify_password(password, row["password_hash"]):
                     return self._json(401, {"error": "That username and password do not match."})
-                user_id, username = row["id"], row["username"]
+                user_id = row["id"]
+                said = {"username": row["username"]}
         token = create_session(user_id)
-        return self._json(200, {"username": username},
-                          set_cookie=self._cookie(token))
+        return self._json(200, said, set_cookie=self._cookie(token))
+
+    def handle_reset(self, body):
+        # a new password for whoever has the recovery code. the code is used up, a new one
+        # takes its place, and every device that was signed in has to sign in again
+        password = str(body.get("password", ""))
+        if len(password) < 6:
+            return self._json(400, {"error": "Your password needs at least 6 characters."})
+        with db() as c:
+            row = find_user(c, str(body.get("username", "")).strip())
+            if not row or not verify_password(plain_code(body.get("code", "")), row["recovery_hash"]):
+                return self._json(401, {"error": "That username and recovery code do not match."})
+            c.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hash_password(password), row["id"]))
+            c.execute("DELETE FROM sessions WHERE user_id = ?", (row["id"],))
+            code = new_recovery_code(c, row["id"])
+        return self._json(200, {"username": row["username"], "recoveryCode": code},
+                          set_cookie=self._cookie(create_session(row["id"])))
+
+    def handle_recovery_code(self, user, body):
+        # the password is asked again, so a phone left on a table does not give the account away
+        if not rate_ok(_auth_hits, self.client_ip(), AUTH_WINDOW, AUTH_MAX):
+            return self._json(429, {"error": "There were too many attempts from here. Wait an hour and try again."})
+        with db() as c:
+            row = c.execute("SELECT password_hash FROM users WHERE id = ?", (user["id"],)).fetchone()
+            if not verify_password(str(body.get("password", "")), row["password_hash"]):
+                return self._json(403, {"error": "That password is not right."})
+            code = new_recovery_code(c, user["id"])
+        return self._json(200, {"recoveryCode": code})
 
     def handle_create(self, user, body):
         # validate the topic, then spend one ai call on it

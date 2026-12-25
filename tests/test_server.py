@@ -335,6 +335,51 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("< >", said["error"])
 
+    def test_a_recovery_code_sets_a_new_password_once(self):
+        code = self.call("/api/auth/register", {"username": "forgetful", "password": "secret1"})[1]["recoveryCode"]
+        self.assertRegex(code, r"^([A-Z2-9]{4}-){3}[A-Z2-9]{4}$")
+        with self.server.db() as c:
+            stored = c.execute("SELECT recovery_hash FROM users WHERE username = 'forgetful'").fetchone()[0]
+        self.assertNotIn(code.replace("-", ""), stored)
+        old_session = self.cookie
+
+        reset = lambda **change: self.call("/api/auth/reset", {
+            "username": "forgetful", "code": code, "password": "secret2", **change})
+        self.assertEqual(reset(code="AAAA-AAAA-AAAA-AAAA")[0], 401)
+        self.assertEqual(reset(code="")[0], 401)
+        self.assertEqual(reset(username="nobody")[0], 401)
+        self.assertEqual(reset(password="short")[0], 400)
+        # typed on a phone, without the dashes and in small letters
+        status, said = reset(code=code.replace("-", " ").lower())
+        self.assertEqual(status, 200)
+        self.assertNotEqual(said["recoveryCode"], code)
+        self.assertEqual(self.call("/api/me")[1]["username"], "forgetful")
+
+        self.assertEqual(reset()[0], 401)  # the old code is used up
+        self.cookie = old_session
+        self.assertEqual(self.call("/api/me")[0], 401)
+        for password, status in (("secret1", 401), ("secret2", 200)):
+            self.assertEqual(self.call("/api/auth/login", {"username": "forgetful", "password": password})[0], status)
+
+    def test_an_older_account_can_make_a_recovery_code(self):
+        with self.server.db() as c:
+            c.execute("UPDATE users SET recovery_hash = NULL")
+        self.assertFalse(self.call("/api/me")[1]["hasRecovery"])
+        self.assertEqual(self.call("/api/auth/reset", {"username": "learner", "code": "", "password": "secret2"})[0], 401)
+        self.assertEqual(self.call("/api/recovery-code", {"password": "wrong-one"})[0], 403)
+        code = self.call("/api/recovery-code", {"password": "secret1"})[1]["recoveryCode"]
+        self.assertTrue(self.call("/api/me")[1]["hasRecovery"])
+        self.assertEqual(self.call("/api/auth/reset", {"username": "learner", "code": code, "password": "secret2"})[0], 200)
+        self.cookie = ""
+        self.assertEqual(self.call("/api/recovery-code", {"password": "secret2"})[0], 401)
+
+    def test_a_database_from_before_recovery_codes_still_opens(self):
+        with self.server.db() as c:
+            c.execute("ALTER TABLE users DROP COLUMN recovery_hash")
+        self.server.init_db()
+        self.assertEqual(self.call("/api/auth/login", {"username": "learner", "password": "secret1"})[0], 200)
+        self.assertFalse(self.call("/api/me")[1]["hasRecovery"])
+
     def test_admin_figures_count_learners_and_recent_spend(self):
         def trace(tokens):
             return {"agents": [{"agent": "Builder", "ms": 1, "calls": [
