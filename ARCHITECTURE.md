@@ -1,6 +1,6 @@
 # FOKUS architecture
 
-FOKUS generates eight-module learning roadmaps with live web research, real
+FOKUS generates learning roadmaps of 5 to 12 modules with live web research, real
 YouTube results and course links. This document maps the system to the
 engineering practices it demonstrates: agent orchestration, granular tracing,
 LLM-native metrics, and accessibility.
@@ -42,10 +42,10 @@ flowchart LR
    the judge fails open so outages never block real learners.
 2. **researcher** — `wiki_research()` pulls grounding sources (no llm calls,
    timed as a tool stage in the trace).
-3. **builder** — one groq call (gpt-oss-20b) writes the eight modules from the
+3. **builder** — one groq call (gpt-oss-20b) writes 5 to 12 modules, sized to the topic, from the
    research pack. json is parsed defensively: reasoning models wrap output in
    prose, so we take the outermost braces.
-4. **validator** — enforces the eight-module contract; if the model truncated,
+4. **validator** — keeps the model's own count when it is between 5 and 12; otherwise
    it appends a repair turn and regenerates once.
 5. **persistence** — modules and the full trace land in sqlite; deep links and
    refreshes restore everything via `GET /api/roadmaps/:id`.

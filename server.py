@@ -280,7 +280,7 @@ def research_block(sources):
 
 
 # ---- ai generation: an explicit agent pipeline
-# researcher (wikipedia) -> builder (llm writes 8 modules) -> validator
+# researcher (wikipedia) -> builder (llm writes 5 to 12 modules) -> validator
 # (checks the contract, triggers one rebuild if the model stopped short).
 # each stage is timed and its llm calls recorded, so every roadmap row
 # carries a granular trace: per-call tokens, tok/s and wall time.

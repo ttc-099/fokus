@@ -10,7 +10,7 @@ web
 Students, professionals, and self-learners (inferred from README) who want to break a learning goal into structured steps. Primary user is the builder herself demoing the concept (session-confirmed).
 
 ## Product Purpose
-FOKUS turns any learning goal into a personalized, AI-driven roadmap: 8 sequenced modules from beginner to advanced, each with a study guide, curated videos, and course links, plus progress tracking. Success = a learner can enter "origami" and get a real, grounded path they can follow and check off (session-confirmed).
+FOKUS turns any learning goal into a personalized, AI-driven roadmap: 5 to 12 sequenced modules from beginner to advanced, each with a study guide, curated videos, and course links, plus progress tracking. Success = a learner can enter "origami" and get a real, grounded path they can follow and check off (session-confirmed).
 
 ## Positioning
 Roadmap generation grounded in live Wikipedia research with per-module real video/course recommendations, cheap enough for institutions (README). Demo deployment lives on a personal gateway with accounts and saved roadmaps (session-confirmed).
