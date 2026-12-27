@@ -3,7 +3,9 @@
 // the user chose to keep. saved copies also live in localStorage (see offline.ts).
 // the cached reads belong to one account: a sign out message drops them (see offline.ts).
 
-const VERSION = "fokus-v3";
+// the build puts the name of its script here (see vite.config.ts), so every release
+// starts a fresh cache and a phone without a connection never opens the old app
+const VERSION = "fokus-dev";
 const SHELL = [
   "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png",
   "apple-touch-icon.png", "icon-maskable-512.png",

@@ -156,3 +156,12 @@ test("a roadmap that takes long can be cancelled, and its late answer changes no
   await expect(page).toHaveURL(/\/fokus\/?$/);
   await expect(page.getByRole("button", { name: "New roadmap" })).toBeEnabled();
 });
+
+test("every release names its own offline cache", async ({ page }) => {
+  // with one name for all releases, a phone without a connection kept opening the old app
+  await page.goto("/fokus/login");
+  const script = await page.locator("script[src*='/assets/']").getAttribute("src");
+  const release = script!.match(/index-(.+)\.js$/)![1];
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(() => caches.keys())).toEqual([expect.stringContaining(release)]);
+});
