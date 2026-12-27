@@ -5,6 +5,7 @@
 Every test drives the real server over HTTP on a free port with an empty database.
 """
 import gzip
+import http.client
 import http.server
 import importlib.util
 import json
@@ -61,6 +62,13 @@ class ServerTest(unittest.TestCase):
             return c.execute(
                 "INSERT INTO roadmaps (user_id, topic, modules, created_at, trace) VALUES (1, 'Chess', ?, ?, ?)",
                 (json.dumps(modules), created or time.time(), json.dumps(trace) if trace else None)).lastrowid
+
+    def error_log(self):
+        path = os.path.join(self.folder, "fokus-error.log")
+        if not os.path.exists(path):
+            return ""
+        with open(path) as f:
+            return f.read()
 
     def request(self, path, body=None, headers=None):
         data = None if body is None else json.dumps(body).encode()
@@ -435,6 +443,25 @@ class ServerTest(unittest.TestCase):
         stats = self.call("/api/admin/stats")[1]
         self.assertEqual(stats["users"], 1)
         self.assertAlmostEqual(stats["monthCost"], 3.0)
+
+    def test_a_crash_while_reading_still_answers_with_json(self):
+        with unittest.mock.patch.object(self.server, "roadmap_json", side_effect=RuntimeError("broken")):
+            status, body = self.call(f"/api/roadmaps/{self.roadmap}")
+        self.assertEqual(status, 500)
+        self.assertIn("Something went wrong", body["error"])
+        self.assertIn("RuntimeError: broken", self.error_log())
+
+    def test_a_page_closed_before_the_answer_is_not_an_error(self):
+        with unittest.mock.patch.object(self.server.Handler, "end_headers", side_effect=BrokenPipeError):
+            for path, body in (("/api/me", None), ("/fokus/", None), ("/api/validate-topic", {"topic": ""})):
+                with self.assertRaises((ConnectionError, http.client.HTTPException)):
+                    self.request(path, body)
+        self.assertEqual(self.error_log(), "")
+        self.assertEqual(self.call("/api/me")[0], 200)
+
+    def test_a_connection_lost_to_another_site_is_still_reported(self):
+        with unittest.mock.patch.object(self.server, "roadmap_json", side_effect=ConnectionResetError):
+            self.assertEqual(self.call(f"/api/roadmaps/{self.roadmap}")[0], 500)
 
     def test_an_oversized_body_is_refused(self):
         self.assertEqual(self.call("/api/validate-topic", {"topic": "x" * 70_000})[0], 400)

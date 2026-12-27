@@ -886,13 +886,22 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _json(self, code, obj, set_cookie=None):
         body = json.dumps(obj).encode()
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        if set_cookie is not None:
-            self.send_header("Set-Cookie", set_cookie)
-        self.end_headers()
-        self.wfile.write(body)
+        with self.page_may_close():
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            if set_cookie is not None:
+                self.send_header("Set-Cookie", set_cookie)
+            self.end_headers()
+            self.wfile.write(body)
+
+    @contextmanager
+    def page_may_close(self):
+        # the browser closed the page before the answer arrived, nobody is left to tell
+        try:
+            yield
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True
 
     def _cookie(self, token):
         return (f"fokus_session={token}; Path=/; Max-Age={SESSION_DAYS * 86400}; "
@@ -912,22 +921,22 @@ class Handler(SimpleHTTPRequestHandler):
 
     # ---- routing ---------------------------------------------------------
     def do_POST(self):
-        try:
-            return self.route_post()
-        except Exception:
-            # log the real traceback, the browser only sees a generic 500
-            self.log_error_to_file()
-            try:
-                return self._json(500, {"error": "Something went wrong on our side. Try again in a moment."})
-            except Exception:
-                pass
+        return self.answer(self.route_post)
 
     def do_DELETE(self):
         # deletes share the post routing, they just carry no body
         self._delete = True
+        return self.answer(self.route_post)
+
+    def do_GET(self):
+        return self.answer(self.route_get)
+
+    def answer(self, route):
+        # a crash must still answer with json, or the browser reports it as being offline
         try:
-            return self.route_post()
+            return route()
         except Exception:
+            # log the real traceback, the browser only sees a generic 500
             self.log_error_to_file()
             try:
                 return self._json(500, {"error": "Something went wrong on our side. Try again in a moment."})
@@ -993,7 +1002,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.handle_delete(user, int(m.group(1)))
         return self._json(404, {"error": "not found"})
 
-    def do_GET(self):
+    def route_get(self):
         path = self.strip_prefix(self.path.split("?")[0]).rstrip("/")
         if path == "/api/me":
             user = session_user(self)
@@ -1248,7 +1257,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(200, out)
         if path.startswith("/api/"):
             return self._json(404, {"error": "not found"})
-        return super().do_GET()
+        with self.page_may_close():
+            return super().do_GET()
 
     # ---- endpoint bodies --------------------------------------------------
     def handle_auth(self, path, body):
